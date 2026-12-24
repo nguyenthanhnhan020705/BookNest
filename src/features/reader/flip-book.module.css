@@ -4,12 +4,17 @@
 .shift[data-lone="right"] { translate: -25% 0; }
 .shift[data-lone="left"] { translate: 25% 0; }
 
+/* Zoomed in, the empty half would push a lone page out of view. During a turn both halves are needed. */
+.collapse[data-lone]:not([data-lone=""], [data-turning]) { width: var(--pw); }
+
 .slot { position: absolute; top: 0; width: var(--pw); height: var(--ph); background: #fdfbf6; box-shadow: 0 1px 0 #d4cab6, 0 4px 0 -1px #e7e0d1, 0 5px 0 -1px #d4cab6, 0 16px 34px rgb(0 0 0 / 0.28); }
 .left { left: 0; }
 .right { right: 0; }
 .single .left { display: none; }
 .empty { visibility: hidden; }
 .slot canvas, .leaf canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.notice { display: grid; place-items: center; height: 100%; padding: 1rem; text-align: center; color: #5f6a63; }
 
 .spine { position: absolute; inset: 0; pointer-events: none; }
 .left .spine { background: linear-gradient(to left, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.06) 3%, transparent 9%); }

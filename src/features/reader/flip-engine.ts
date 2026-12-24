@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import styles from "./flip-book.module.css";
 import { clampPage, firstPage, lastSpread, pagesOf, spreadIndex } from "./paging";
-import { renderPage } from "./pdf";
+import { renderPage, type PageDrawing } from "./pdf";
 
 const TURN_MS = 620;
 /** How long a turn waits for pages that are still being drawn before it shows blank paper. */
@@ -11,7 +11,6 @@ const CACHE_PIXELS = 48_000_000;
 
 export type Layout = { width: number; height: number; single: boolean };
 type Elements = { book: HTMLElement; left: HTMLElement; right: HTMLElement };
-type Callbacks = { onPageChange: (page: number) => void; onError: (error: Error) => void };
 
 function div(className: string | undefined): HTMLDivElement {
   const element = document.createElement("div");
@@ -23,7 +22,7 @@ function div(className: string | undefined): HTMLDivElement {
 export class FlipEngine {
   private index = 0;
   private layout: Layout | null = null;
-  private readonly cache = new Map<number, { key: string; bitmap: Promise<HTMLCanvasElement> }>();
+  private readonly cache = new Map<number, { key: string; drawing: PageDrawing }>();
   private leaf: HTMLElement | null = null;
   private turning = false;
   /** Changes whenever running work becomes outdated: a jump, a new size or the end of the engine. */
@@ -31,10 +30,17 @@ export class FlipEngine {
 
   constructor(
     private readonly pdf: PDFDocumentProxy, private readonly pageCount: number, private page: number,
-    private readonly elements: Elements, private readonly callbacks: Callbacks,
+    private readonly elements: Elements, private readonly onPageChange: (page: number) => void,
   ) {}
 
+  /** Undefined until the first layout. */
+  get single() {
+    return this.layout?.single;
+  }
+
   setLayout(layout: Layout) {
+    // Drawings of another size are useless now, and expensive to finish.
+    if (this.layout?.width !== layout.width || this.layout.height !== layout.height) this.clear();
     this.layout = layout;
     this.index = spreadIndex(this.page, layout.single);
     this.settle();
@@ -63,6 +69,11 @@ export class FlipEngine {
   destroy() {
     this.stop();
     this.layout = null;
+    this.clear();
+  }
+
+  private clear() {
+    for (const { drawing } of this.cache.values()) drawing.cancel();
     this.cache.clear();
   }
 
@@ -73,7 +84,7 @@ export class FlipEngine {
   private moveTo(index: number) {
     this.index = index;
     this.page = firstPage(this.pages());
-    this.callbacks.onPageChange(this.page);
+    this.onPageChange(this.page);
   }
 
   private stop() {
@@ -175,7 +186,13 @@ export class FlipEngine {
       canvas.setAttribute("role", "img");
       canvas.setAttribute("aria-label", `Trang ${page}`);
       slot.replaceChildren(canvas, div(styles.spine));
-    }).catch((error: Error) => { if (this.layout === layout) this.callbacks.onError(error); });
+    }).catch(() => {
+      // Only this page is damaged: the rest of the book can still be read.
+      if (slot.dataset.page !== wanted || this.layout !== layout) return;
+      const notice = div(styles.notice);
+      notice.textContent = `Không hiển thị được trang ${page}`;
+      slot.replaceChildren(notice);
+    });
   }
 
   /** The size of the drawing: sharp on dense screens, within what a browser can keep in memory. */
@@ -202,14 +219,18 @@ export class FlipEngine {
     this.cache.delete(page);
     if (cached?.key === key) {
       this.cache.set(page, cached);
-      return cached.bitmap;
+      return cached.drawing.canvas;
     }
-    const bitmap = renderPage(this.pdf, page, width, height);
-    this.cache.set(page, { key, bitmap });
-    bitmap.catch(() => { if (this.cache.get(page)?.bitmap === bitmap) this.cache.delete(page); });
+    const drawing = renderPage(this.pdf, page, width, height);
+    this.cache.set(page, { key, drawing });
+    drawing.canvas.catch(() => { if (this.cache.get(page)?.drawing === drawing) this.cache.delete(page); });
     const limit = Math.max(6, Math.min(16, Math.floor(CACHE_PIXELS / (width * height))));
-    while (this.cache.size > limit) this.cache.delete(this.cache.keys().next().value!);
-    return bitmap;
+    for (const [oldest, { drawing: unused }] of this.cache) {
+      if (this.cache.size <= limit) break;
+      unused.cancel();
+      this.cache.delete(oldest);
+    }
+    return drawing.canvas;
   }
 
   private preload() {

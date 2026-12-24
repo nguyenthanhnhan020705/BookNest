@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { CHUNK_BYTES } from "./limits";
 import type { BookFile } from "./service";
 
@@ -80,14 +80,23 @@ export async function openStoredPdf(file: BookFile, onError: (error: Error) => v
   }
 }
 
+export type PageDrawing = { canvas: Promise<HTMLCanvasElement>; /** Stops the work; `canvas` then rejects. */ cancel: () => void };
+
 /** Draws a page as large as fits in the given size, keeping its own proportions. */
-export async function renderPage(pdf: PDFDocumentProxy, page: number, width: number, height: number): Promise<HTMLCanvasElement> {
-  const proxy = await pdf.getPage(page);
-  const natural = proxy.getViewport({ scale: 1 });
-  const viewport = proxy.getViewport({ scale: Math.min(width / natural.width, height / natural.height) });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(viewport.width));
-  canvas.height = Math.max(1, Math.round(viewport.height));
-  await proxy.render({ canvas, viewport }).promise;
-  return canvas;
+export function renderPage(pdf: PDFDocumentProxy, page: number, width: number, height: number): PageDrawing {
+  let cancelled = false;
+  let task: RenderTask | undefined;
+  async function draw() {
+    const proxy = await pdf.getPage(page);
+    if (cancelled) throw new Error("Drawing cancelled");
+    const natural = proxy.getViewport({ scale: 1 });
+    const viewport = proxy.getViewport({ scale: Math.min(width / natural.width, height / natural.height) });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+    task = proxy.render({ canvas, viewport });
+    await task.promise;
+    return canvas;
+  }
+  return { canvas: draw(), cancel: () => { cancelled = true; task?.cancel(); } };
 }

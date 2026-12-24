@@ -206,3 +206,78 @@ test("chỉ chủ sở hữu đọc được, sách chưa có PDF quay về tran
   await page.goto(`${empty}/read`);
   await expect(page).toHaveURL(empty);
 });
+
+test("một trang hỏng không chặn cả cuốn sách", async ({ account: { page } }) => {
+  await openReader(page, makePdf(portrait(6), { damaged: 4 }));
+  const saved = page.waitForResponse((response) => response.request().postData() === '{"lastPage":4}');
+  await page.keyboard.press("End");
+  await expect(page.getByText("Không hiển thị được trang 4")).toBeVisible();
+  await saved;
+  await page.reload();
+  await expect(page.getByText("Không hiển thị được trang 4")).toBeVisible();
+  await previous(page).click();
+  await expect(sheet(page, 3)).toBeVisible();
+});
+
+for (const change of ["thay", "xóa"] as const) {
+  test(`thử lại sau khi file bị ${change} ở tab khác`, async ({ account: { page } }) => {
+    const chunks = "**/api/book-files/*/chunks/*";
+    const url = await addBookWithPdf(page);
+    await page.route(chunks, (route) => route.abort());
+    await page.goto(`${url}/read`);
+    await expect(page.getByText("Không tải được trang sách.")).toBeVisible();
+    const other = await page.context().newPage();
+    await other.goto(url);
+    if (change === "thay") {
+      await expect(async () => {
+        await pick(other, makePdf(portrait(3)), "ban-moi.pdf");
+        await expect(other.getByText("ban-moi.pdf")).toBeVisible({ timeout: 3000 });
+      }).toPass();
+    } else {
+      await other.getByRole("button", { name: "Xóa file" }).click();
+      await other.getByRole("dialog").getByRole("button", { name: "Xóa file" }).click();
+      await expect(other.getByRole("button", { name: "Tải PDF lên" })).toBeVisible();
+    }
+    await page.unroute(chunks);
+    await page.getByRole("button", { name: "Thử lại" }).click();
+    if (change === "xóa") return expect(page).toHaveURL(url);
+    await expect(sheet(page, 1)).toBeVisible();
+    await expect(page.getByText("/ 3")).toBeVisible();
+  });
+}
+
+test("phóng to giữ chỗ đang xem và không vẽ lại ở từng nấc", async ({ account: { page } }) => {
+  await openReader(page);
+  await page.evaluate(() => {
+    const create = document.createElement.bind(document);
+    const counter = window as unknown as { canvases: number };
+    counter.canvases = 0;
+    document.createElement = ((tag: string, options?: ElementCreationOptions) => {
+      if (tag === "canvas") counter.canvases++;
+      return create(tag, options);
+    }) as typeof document.createElement;
+  });
+  // Like holding the key down.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 20; i++) {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
+      await new Promise((resolve) => { setTimeout(resolve, 40); });
+    }
+  });
+  await expect(page.getByText("300%")).toBeVisible();
+  const middle = async (number: number) => {
+    const box = (await sheet(page, number).boundingBox())!;
+    return box.x + box.width / 2;
+  };
+  await expect.poll(async () => Math.abs((await middle(1)) - 640)).toBeLessThan(30);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => (window as unknown as { canvases: number }).canvases)).toBeLessThan(40);
+
+  // The fold of an open book stays in the middle too.
+  for (let i = 0; i < 20; i++) await page.getByRole("button", { name: "Thu nhỏ" }).click();
+  await next(page).click();
+  await expect(sheet(page, 3)).toBeVisible();
+  await expect(page.locator("[data-turning]")).toHaveCount(0);
+  for (let i = 0; i < 10; i++) await page.getByRole("button", { name: "Phóng to" }).click();
+  await expect.poll(async () => Math.abs(((await middle(2)) + (await middle(3))) / 2 - 640)).toBeLessThan(30);
+});

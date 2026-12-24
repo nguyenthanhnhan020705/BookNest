@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Minus, Plus } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -14,9 +15,13 @@ import { useNarrowScreen, useSinglePage } from "./use-preferences";
 
 const [MIN_ZOOM, MAX_ZOOM, ZOOM_STEP] = [50, 300, 10];
 
+/** Only used when page 1 is damaged: the proportions of A4. */
+const A4 = { width: 210, height: 297 };
+
 type Opened = { pdf: PDFDocumentProxy; aspect: number };
 
 export function Reader({ book, file }: { book: { id: string; title: string }; file: BookFile }) {
+  const router = useRouter();
   const [opened, setOpened] = useState<Opened | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -31,7 +36,6 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
   const savePage = useLastPage(file.id);
 
   const onPageChange = useCallback((next: number) => { setPage(next); savePage(next); }, [savePage]);
-  const onError = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
     let closed = false;
@@ -41,7 +45,7 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
       try {
         pdf = await openStoredPdf(file, () => { if (!closed) setFailed(true); });
         if (closed) return close();
-        const { width, height } = (await pdf.getPage(1)).getViewport({ scale: 1 });
+        const { width, height } = await pdf.getPage(1).then((first) => first.getViewport({ scale: 1 }), () => A4);
         if (!closed) setOpened({ pdf, aspect: width / height });
       } catch {
         if (!closed) setFailed(true);
@@ -53,6 +57,8 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
   }, [file.id, attempt]);
 
   function retry() {
+    // The file may have been replaced or deleted, or the session may be over.
+    router.refresh();
     setStartPage(page);
     setOpened(null);
     setFailed(false);
@@ -121,7 +127,7 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
         ) : opened ? (
           <FlipBook
             ref={flipBook} pdf={opened.pdf} aspect={opened.aspect} pageCount={file.pageCount} initialPage={startPage}
-            single={single} zoom={zoom / 100} onPageChange={onPageChange} onError={onError}
+            single={single} zoom={zoom / 100} onPageChange={onPageChange}
           />
         ) : (
           <p role="status" className="m-auto flex items-center gap-2 text-muted"><LoaderCircle aria-hidden className="size-5 animate-spin" />Đang mở sách…</p>

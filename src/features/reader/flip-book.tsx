@@ -1,7 +1,7 @@
 "use client";
 
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { cn } from "@/components/ui/cn";
 import styles from "./flip-book.module.css";
 import { FlipEngine } from "./flip-engine";
@@ -13,12 +13,14 @@ export type FlipBookHandle = { flip(direction: 1 | -1): void; goTo(page: number)
 const MARGIN = 48;
 const SWIPE = 40;
 const WHEEL_STEP = 80;
+/** Redrawing pages is slow, so it waits until the size stops changing. Until then the browser scales them. */
+const REDRAW_MS = 150;
 
-/** `initialPage` and the callbacks must be stable: a change starts the book over. */
-export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, onPageChange, onError, ref }: {
+/** `initialPage` and `onPageChange` must be stable: a change starts the book over. */
+export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, onPageChange, ref }: {
   pdf: PDFDocumentProxy; pageCount: number; /** Width / height of a page. */ aspect: number;
   initialPage: number; single: boolean; zoom: number;
-  onPageChange: (page: number) => void; onError: (error: Error) => void; ref: Ref<FlipBookHandle>;
+  onPageChange: (page: number) => void; ref: Ref<FlipBookHandle>;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -27,6 +29,8 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
   const right = useRef<HTMLDivElement>(null);
   const engine = useRef<FlipEngine>(null);
   const pressed = useRef<{ x: number; y: number } | null>(null);
+  /** The point of the book in the middle of the screen, as fractions of its size. */
+  const center = useRef({ x: 0.5, y: 0.5 });
   const [area, setArea] = useState<{ width: number; height: number } | null>(null);
   const size = useMemo(() => (area ? fitPage(area, aspect, single, zoom) : null), [area, aspect, single, zoom]);
 
@@ -36,32 +40,36 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
   }), []);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let first = true;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect;
-      const update = () => setArea({ width: Math.max(120, width - MARGIN), height: Math.max(120, height - MARGIN) });
-      clearTimeout(timer);
-      // Every size redraws the pages, so wait until the window stops changing.
-      if (first) update();
-      else timer = setTimeout(update, 150);
-      first = false;
+      setArea({ width: Math.max(120, width - MARGIN), height: Math.max(120, height - MARGIN) });
     });
     observer.observe(frame.current!);
-    return () => { clearTimeout(timer); observer.disconnect(); };
+    return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    const element = scroller.current!;
+    const { x, y } = center.current;
+    element.scrollLeft = x * element.scrollWidth - element.clientWidth / 2;
+    element.scrollTop = y * element.scrollHeight - element.clientHeight / 2;
+  }, [size]);
 
   useEffect(() => {
     const current = new FlipEngine(
-      pdf, pageCount, initialPage, { book: book.current!, left: left.current!, right: right.current! }, { onPageChange, onError },
+      pdf, pageCount, initialPage, { book: book.current!, left: left.current!, right: right.current! }, onPageChange,
     );
     engine.current = current;
     return () => { current.destroy(); engine.current = null; };
-  }, [pdf, pageCount, initialPage, onPageChange, onError]);
+  }, [pdf, pageCount, initialPage, onPageChange]);
 
   useEffect(() => {
-    if (size) engine.current?.setLayout({ ...size, single });
-  }, [size, single, pdf, pageCount, initialPage, onPageChange, onError]);
+    if (!size) return;
+    const apply = () => engine.current?.setLayout({ ...size, single });
+    if (engine.current?.single !== single) return apply();
+    const timer = setTimeout(apply, REDRAW_MS);
+    return () => clearTimeout(timer);
+  }, [size, single, pdf, pageCount, initialPage, onPageChange]);
 
   useEffect(() => {
     const element = scroller.current!;
@@ -82,6 +90,11 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
     return () => element.removeEventListener("wheel", onWheel);
   }, [zoom]);
 
+  function rememberCenter() {
+    const { scrollLeft, scrollTop, clientWidth, clientHeight, scrollWidth, scrollHeight } = scroller.current!;
+    center.current = { x: (scrollLeft + clientWidth / 2) / scrollWidth, y: (scrollTop + clientHeight / 2) / scrollHeight };
+  }
+
   function release(event: PointerEvent) {
     const start = pressed.current;
     pressed.current = null;
@@ -95,9 +108,9 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
 
   return (
     <div ref={frame} className="relative min-h-0 flex-1">
-      <div ref={scroller} className={cn("absolute inset-0 flex p-6", zoom > 1 ? "overflow-auto" : "touch-pan-y overflow-hidden")}>
+      <div ref={scroller} onScroll={rememberCenter} className={cn("absolute inset-0 flex p-6", zoom > 1 ? "overflow-auto" : "touch-pan-y overflow-hidden")}>
         <div
-          ref={book} className={cn(styles.book, single && styles.single, zoom <= 1 && styles.shift)}
+          ref={book} className={cn(styles.book, single && styles.single, zoom > 1 ? styles.collapse : styles.shift)}
           style={{ "--pw": `${size?.width ?? 0}px`, "--ph": `${size?.height ?? 0}px` } as CSSProperties}
           onPointerDown={(event) => { pressed.current = event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY } : null; }}
           onPointerUp={release} onPointerCancel={() => { pressed.current = null; }}
