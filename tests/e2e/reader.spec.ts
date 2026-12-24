@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addBook, expect, test } from "./fixtures";
+import { addBook, expect, expectNotFound, newAccount, test } from "./fixtures";
 import { makePdf, portrait } from "./pdf";
 
 const pick = (page: Page, buffer: Buffer, name = "sach-cua-toi.pdf") =>
@@ -43,11 +43,11 @@ test("từ chối file hỏng, có mật khẩu, quá lớn và báo khi mất m
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
   await expect(page.getByText("File PDF tối đa 50 MB.")).toBeVisible();
-  await page.route("**/chunks/*", (route) => route.abort());
+  await page.route("**/api/book-files/*/chunks/*", (route) => route.abort());
   await pick(page, makePdf(portrait(1)));
   await expect(page.getByText("Tải lên bị gián đoạn. Vui lòng thử lại.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Đọc sách" })).toHaveCount(0);
-  await page.unroute("**/chunks/*");
+  await page.unroute("**/api/book-files/*/chunks/*");
   await pick(page, makePdf(portrait(1)));
   await expect(page.getByRole("link", { name: "Đọc sách" })).toBeVisible();
 });
@@ -56,4 +56,153 @@ test("tài nguyên pdf.js được phục vụ từ app", async ({ request }) =>
   for (const file of ["pdf.worker.min.mjs", "wasm/openjpeg.wasm", "wasm/jbig2.wasm", "standard_fonts/FoxitFixed.pfb", "cmaps/78-EUC-H.bcmap"]) {
     expect((await request.get(`/pdfjs/${file}`)).status(), file).toBe(200);
   }
+});
+
+const pageBox = (page: Page) => page.getByLabel("Trang hiện tại");
+const next = (page: Page) => page.getByRole("button", { name: "Trang sau" });
+const previous = (page: Page) => page.getByRole("button", { name: "Trang trước" });
+const sheet = (page: Page, number: number) => page.getByRole("img", { name: `Trang ${number}`, exact: true });
+
+async function openReader(page: Page, buffer?: Buffer): Promise<string> {
+  const url = await addBookWithPdf(page, buffer);
+  await page.getByRole("link", { name: "Đọc sách" }).click();
+  await expect(sheet(page, 1)).toBeVisible();
+  return url;
+}
+
+/** Bounds of the dark pixels (the text) of a drawn page, in canvas pixels. */
+const inkBounds = (page: Page, number: number) => sheet(page, number).evaluate((canvas: HTMLCanvasElement) => {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (data[(y * width + x) * 4]! > 100) continue;
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+  }
+  return { found: right >= 0, ratio: (right - left) / Math.max(1, bottom - top), share: (right - left) / width };
+});
+
+test("lật bằng nút, phím, ô trang và đọc tiếp đúng chỗ", async ({ account: { page } }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(error.message));
+  const bookUrl = await openReader(page);
+  await expect(previous(page)).toBeDisabled();
+  await next(page).click();
+  await expect(pageBox(page)).toHaveValue("2");
+  await expect(sheet(page, 3)).toBeVisible();
+  // A turn takes 0.6 s and further turns are ignored until it ends.
+  await expect(async () => { await page.keyboard.press("ArrowRight"); await expect(pageBox(page)).toHaveValue("4", { timeout: 100 }); }).toPass();
+  await expect(next(page)).toBeDisabled();
+  await page.keyboard.press("Home");
+  await expect(pageBox(page)).toHaveValue("1");
+  await page.keyboard.press("End");
+  await expect(pageBox(page)).toHaveValue("4");
+  const saved = page.waitForResponse((response) => response.request().method() === "PATCH" && response.request().postData() === '{"lastPage":2}');
+  await pageBox(page).fill("3");
+  await pageBox(page).press("Enter");
+  await expect(pageBox(page)).toHaveValue("2");
+  expect((await saved).status()).toBe(204);
+  await page.reload();
+  await expect(sheet(page, 2)).toBeVisible();
+  await expect(pageBox(page)).toHaveValue("2");
+
+  await page.getByRole("link", { name: "Về trang sách" }).click();
+  await expect(page).toHaveURL(bookUrl);
+  await expect(page.getByText("đang ở trang 2")).toBeVisible();
+  await expect(page.getByText("Đã ghi nhận 0/200 trang")).toBeVisible();
+  await expect(page.getByLabel("Trạng thái đọc")).toHaveValue("want_to_read");
+  expect(errors).toEqual([]);
+});
+
+test("lật bằng chuột: bấm hai bên, vuốt và cuộn", async ({ account: { page } }) => {
+  await openReader(page);
+  const box = (await sheet(page, 1).boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.click(box.x + box.width - 20, y);
+  await expect(pageBox(page)).toHaveValue("2");
+  await expect(page.locator("[data-turning]")).toHaveCount(0);
+  const left = (await sheet(page, 2).boundingBox())!;
+  await page.mouse.click(left.x + 20, y);
+  await expect(pageBox(page)).toHaveValue("1");
+  await expect(page.locator("[data-turning]")).toHaveCount(0);
+  await page.mouse.move(box.x + 200, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(pageBox(page)).toHaveValue("2");
+  await expect(page.locator("[data-turning]")).toHaveCount(0);
+  await page.mouse.wheel(0, 120);
+  await expect(pageBox(page)).toHaveValue("4");
+});
+
+test("bấm liên tục không nhảy sai trang hay bị kẹt", async ({ account: { page } }) => {
+  await openReader(page, makePdf(portrait(30)));
+  await next(page).evaluate((button: HTMLButtonElement) => { for (let i = 0; i < 5; i++) button.click(); });
+  await expect(pageBox(page)).toHaveValue("2");
+  await expect(page.locator("[data-turning]")).toHaveCount(0);
+  await expect(sheet(page, 2)).toBeVisible();
+  await expect(sheet(page, 3)).toBeVisible();
+  await next(page).click();
+  // Jumping while a sheet is turning wins over the turn.
+  await page.keyboard.press("End");
+  await expect(pageBox(page)).toHaveValue("30");
+  await expect(page.locator("[data-turning]")).toHaveCount(0);
+  await expect(sheet(page, 30)).toBeVisible();
+});
+
+test("vẽ đúng trang dọc và trang ngang", async ({ account: { page } }) => {
+  const sizes = [{ width: 400, height: 600 }, { width: 600, height: 400 }, { width: 400, height: 600 }];
+  await openReader(page, makePdf(sizes));
+  await next(page).click();
+  await expect.poll(async () => (await inkBounds(page, 2)).found).toBe(true);
+  await expect.poll(async () => (await inkBounds(page, 3)).found).toBe(true);
+  const [wide, tall] = [await inkBounds(page, 2), await inkBounds(page, 3)];
+  // Same text, so the same proportions unless a page is stretched; smaller because the wide page is scaled to fit.
+  expect(Math.abs(wide.ratio / tall.ratio - 1)).toBeLessThan(0.1);
+  expect(wide.share).toBeLessThan(tall.share);
+});
+
+test("sách một trang và chế độ 1 trang, phóng to", async ({ account: { page } }) => {
+  await openReader(page, makePdf(portrait(1)));
+  await expect(next(page)).toBeDisabled();
+  await expect(previous(page)).toBeDisabled();
+  const before = (await sheet(page, 1).boundingBox())!.width;
+  await page.keyboard.press("+");
+  await expect(page.getByText("110%")).toBeVisible();
+  await expect.poll(async () => (await sheet(page, 1).boundingBox())!.width).toBeGreaterThan(before * 1.05);
+  await page.keyboard.press("d");
+  await expect(page.getByRole("button", { name: "1 trang", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "1 trang", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("màn hình hẹp dùng 1 trang và không tràn ngang", async ({ account: { page } }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openReader(page);
+  await next(page).click();
+  await expect(pageBox(page)).toHaveValue("2");
+  await expect(sheet(page, 2)).toBeVisible();
+  await expect(sheet(page, 3)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("báo lỗi khi file không còn và thử lại được", async ({ account: { page } }) => {
+  await page.route("**/api/book-files/*/chunks/*", (route) => (route.request().method() === "GET" ? route.fulfill({ status: 404 }) : route.fallback()));
+  await addBookWithPdf(page);
+  await page.getByRole("link", { name: "Đọc sách" }).click();
+  await expect(page.getByText("Không tải được trang sách.")).toBeVisible();
+  await page.unroute("**/api/book-files/*/chunks/*");
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(sheet(page, 1)).toBeVisible();
+});
+
+test("chỉ chủ sở hữu đọc được, sách chưa có PDF quay về trang sách", async ({ account: { page }, browser }) => {
+  const url = await addBookWithPdf(page);
+  const other = await newAccount(browser);
+  await expectNotFound(other.page, `${url}/read`, "Sách có PDF");
+  await other.page.context().close();
+  const empty = await addBook(page, "Chưa có file");
+  await page.goto(`${empty}/read`);
+  await expect(page).toHaveURL(empty);
 });
