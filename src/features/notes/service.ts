@@ -98,15 +98,15 @@ export async function getNote(userId: string, id: string): Promise<NoteDetail> {
     .select({ note: noteColumns, book: { id: books.id, title: books.title } })
     .from(knowledgeNotes).leftJoin(books, eq(books.id, knowledgeNotes.bookId)).where(owned(userId, id));
   if (!row) throw new NotFoundError();
-  const { topicsOf, tagsOf } = await loadTopicsAndTags([id]);
-  return { ...row.note, book: row.book, topics: topicsOf.get(id) ?? [], tags: tagsOf.get(id) ?? [] };
+  const { topicsOf, tagsOf } = await loadTopicsAndTags([row.note.id]);
+  return { ...row.note, book: row.book, topics: topicsOf.get(row.note.id) ?? [], tags: tagsOf.get(row.note.id) ?? [] };
 }
 
 /** Pinned notes first, then the most recently edited. Unknown filter values match nothing. */
 export async function listNotes(userId: string, filters: NoteFilters = {}): Promise<Paged<NoteListItem>> {
   const { q, type, source, topic, tag, favorite, page = 1 } = filters;
   const valid =
-    (!type || type in NOTE_TYPE_LABELS) && (!source || source in SOURCE_TYPE_LABELS) &&
+    (!type || Object.hasOwn(NOTE_TYPE_LABELS, type)) && (!source || Object.hasOwn(SOURCE_TYPE_LABELS, source)) &&
     (!topic || isUuid(topic)) && (!tag || isUuid(tag));
   if (!valid) return toPaged([], 0, 1);
 

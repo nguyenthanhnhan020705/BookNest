@@ -11,9 +11,13 @@ function createAuth() {
   if (!secret && process.env.NODE_ENV === "production") {
     throw new Error("BETTER_AUTH_SECRET is required in production. See .env.example.");
   }
+  const baseURL = process.env.BETTER_AUTH_URL;
+  if (!baseURL && process.env.NODE_ENV === "production") {
+    throw new Error("BETTER_AUTH_URL is required in production. See .env.example.");
+  }
   return betterAuth({
     appName: "BookNest",
-    baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    baseURL: baseURL || "http://localhost:3000",
     secret: secret || "booknest-development-only-secret-0000",
     telemetry: { enabled: false },
     database: drizzleAdapter(db, { provider: "pg", schema }),

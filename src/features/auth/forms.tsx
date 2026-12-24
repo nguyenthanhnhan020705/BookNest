@@ -60,6 +60,7 @@ function AuthForm<S extends z.ZodType>({ title, schema, fields, submitLabel, onS
 const link = "font-medium text-accent underline";
 
 /** A full page load, so the account's theme applies and nothing cached before sign-in is reused. */
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination
 const enterApp = () => window.location.assign("/dashboard");
 
 export function LoginForm() {

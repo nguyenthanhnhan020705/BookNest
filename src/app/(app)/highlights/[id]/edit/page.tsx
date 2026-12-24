@@ -17,7 +17,7 @@ export default async function EditHighlightPage({ params }: { params: Promise<{ 
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Sửa trích dẫn" />
       <HighlightForm
-        id={highlight.id} draftKey={`draft:${user.id}:highlight:${highlight.id}`} books={books} tags={tags}
+        id={highlight.id} version={highlight.updatedAt.toISOString()} draftKey={`draft:${user.id}:highlight:${highlight.id}`} books={books} tags={tags}
         initial={{
           quote: highlight.quote, bookId: highlight.bookId ?? "", source: highlight.source ?? "",
           page: highlight.page?.toString() ?? "", comment: highlight.comment ?? "", savedOn: highlight.savedOn,

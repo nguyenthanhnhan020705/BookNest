@@ -29,6 +29,7 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 - **Trang đã đọc:** hợp các khoảng trang của từng sách. Đọc 1–10 rồi 5–15 là 15 trang. Giá trị lưu ở `books.pages_read`, được tính lại trong cùng transaction với phiên đọc, có khóa dòng sách.
 - **Trang theo ngày/tháng:** trang được tính vào ngày đầu tiên nó được đọc. Đọc lại không cộng thêm, nên tổng các ngày luôn bằng tổng chung.
 - **Phần trăm:** trang đã đọc chia tổng trang; sách đã hoàn thành luôn là 100%; thiếu tổng trang thì không hiện phần trăm.
+- **Hoàn thành sách:** đọc đủ trang thì sách tự chuyển sang Đã hoàn thành; sửa hoặc xóa phiên làm thiếu trang thì sách mở lại. Sách được đánh dấu hoàn thành bằng tay không bị ảnh hưởng.
 - **"Hôm nay":** theo múi giờ trong cài đặt, mặc định Asia/Ho_Chi_Minh. Tuần bắt đầu từ thứ Hai.
 
 ## Lý do chọn

@@ -14,7 +14,7 @@ export default async function EditNotePage({ params }: { params: Promise<{ id: s
     <>
       <PageHeader title="Sửa ghi chú" />
       <NoteForm
-        userId={user.id} noteId={note.id} books={books} topics={topics} tags={tags}
+        userId={user.id} noteId={note.id} version={note.updatedAt.toISOString()} books={books} topics={topics} tags={tags}
         initial={{
           title: note.title, content: note.content, type: note.type, sourceType: note.sourceType, bookId: note.bookId ?? "",
           sourceTitle: note.sourceTitle ?? "", sourceAuthor: note.sourceAuthor ?? "", sourceUrl: note.sourceUrl ?? "",

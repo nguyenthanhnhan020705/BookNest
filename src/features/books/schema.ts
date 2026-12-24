@@ -3,7 +3,7 @@ import { idList, optionalDate, optionalInt, optionalText, requiredText } from "@
 
 export const BOOK_STATUSES = ["want_to_read", "reading", "completed", "paused", "dropped"] as const;
 export const MAX_PAGES = 100_000;
-export const MAX_COVER_BYTES = 5 * 1024 * 1024;
+export const MAX_COVER_BYTES = 4 * 1024 * 1024;
 export const COVER_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
 
 export const statusSchema = z.enum(BOOK_STATUSES, { error: "Trạng thái không hợp lệ." });

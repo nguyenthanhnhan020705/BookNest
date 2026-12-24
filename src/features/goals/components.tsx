@@ -8,6 +8,7 @@ import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { useSubmit } from "@/components/ui/use-submit";
 import { GOAL_TYPE_LABELS, GOAL_UNITS, toOptions, type GoalStatus, type GoalType } from "@/lib/labels";
+import { startOfMonth, startOfYear } from "@/lib/dates";
 import type { ActionResult } from "@/lib/result";
 import {
   createGoalAction, deleteGoalAction, endGoalAction, pauseGoalAction, resumeGoalAction, updateGoalAction,
@@ -16,8 +17,16 @@ import { goalSchema } from "./schema";
 
 export type GoalFormValues = { type: GoalType; target: string; startsOn: string; endsOn: string };
 
-function GoalForm({ id, initial, onDone }: { id?: string; initial: GoalFormValues; onDone: () => void }) {
+/** Yearly and monthly goals start with the period, so books already finished in it count. */
+function periodStart(type: GoalType, today: string): string {
+  if (type === "books_per_year") return startOfYear(today);
+  return type.endsWith("_per_month") ? startOfMonth(today) : today;
+}
+
+function GoalForm({ id, today, initial, onDone }: { id?: string; today?: string; initial: GoalFormValues; onDone: () => void }) {
   const [values, setValues] = useState(initial);
+  /** Set for a new goal until the user picks a start date. */
+  const [autoStart, setAutoStart] = useState(today);
   const set = (patch: Partial<GoalFormValues>) => setValues((current) => ({ ...current, ...patch }));
   const { submit, pending, error, fieldErrors } = useSubmit(
     goalSchema,
@@ -28,7 +37,13 @@ function GoalForm({ id, initial, onDone }: { id?: string; initial: GoalFormValue
     <form noValidate className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(values); }}>
       <Field label="Loại mục tiêu" required error={fieldErrors.type}>
         {(props) => (
-          <Select {...props} value={values.type} options={toOptions(GOAL_TYPE_LABELS)} onChange={(e) => set({ type: e.target.value as GoalType })} />
+          <Select
+            {...props} value={values.type} options={toOptions(GOAL_TYPE_LABELS)}
+            onChange={(e) => {
+              const type = e.target.value as GoalType;
+              set(autoStart ? { type, startsOn: periodStart(type, autoStart) } : { type });
+            }}
+          />
         )}
       </Field>
       <Field label={`Mục tiêu (${GOAL_UNITS[values.type]})`} required error={fieldErrors.target}>
@@ -38,7 +53,7 @@ function GoalForm({ id, initial, onDone }: { id?: string; initial: GoalFormValue
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Ngày bắt đầu" required error={fieldErrors.startsOn}>
-          {(props) => <Input {...props} type="date" value={values.startsOn} onChange={(e) => set({ startsOn: e.target.value })} />}
+          {(props) => <Input {...props} type="date" value={values.startsOn} onChange={(e) => { setAutoStart(undefined); set({ startsOn: e.target.value }); }} />}
         </Field>
         <Field label="Ngày kết thúc" error={fieldErrors.endsOn} hint="Để trống nếu không giới hạn">
           {(props) => <Input {...props} type="date" value={values.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />}
@@ -53,13 +68,13 @@ function GoalForm({ id, initial, onDone }: { id?: string; initial: GoalFormValue
   );
 }
 
-export function NewGoalButton({ initial }: { initial: GoalFormValues }) {
+export function NewGoalButton({ initial, today }: { initial: Omit<GoalFormValues, "startsOn">; today: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}><Plus aria-hidden className="size-4" />Tạo mục tiêu</Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Tạo mục tiêu đọc">
-        <GoalForm initial={initial} onDone={() => setOpen(false)} />
+        <GoalForm today={today} initial={{ ...initial, startsOn: periodStart(initial.type, today) }} onDone={() => setOpen(false)} />
       </Dialog>
     </>
   );

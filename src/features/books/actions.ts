@@ -45,7 +45,7 @@ export async function uploadCover(id: string, form: FormData) {
     checkId(id);
     const file = form.get("cover");
     if (!(file instanceof File)) throw new UserError("Vui lòng chọn ảnh bìa.");
-    if (file.size > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 5 MB.");
+    if (file.size > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 4 MB.");
     await covers.saveCover(userId, id, Buffer.from(await file.arrayBuffer()));
   });
 }

@@ -45,6 +45,8 @@ function connect(): Handle {
   const { drizzle } = require("drizzle-orm/node-postgres") as typeof import("drizzle-orm/node-postgres");
   const { migrate } = require("drizzle-orm/node-postgres/migrator") as typeof import("drizzle-orm/node-postgres/migrator");
   const pool = new Pool({ connectionString: url, max: 5 });
+  // Without a handler, an idle connection closed by the server would crash the process.
+  pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
   const db = drizzle(pool, { schema });
   return {
     db: db as unknown as Db,

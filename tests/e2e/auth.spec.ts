@@ -27,6 +27,7 @@ test("đăng ký qua form, từ chối dữ liệu sai, đăng xuất, đăng nh
   await page.getByRole("button", { name: "Đăng ký" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Đăng xuất" }).first().click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/dashboard");
@@ -77,9 +78,9 @@ function decodeBody(message: string): string {
   return body.replace(/=\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 }
 
-test("đặt lại mật khẩu qua email; link chỉ dùng được một lần", async ({ browser, page }) => {
+test("đặt lại mật khẩu qua email; link chỉ dùng được một lần", async ({ browser, page, baseURL }) => {
   const { email, page: oldSession } = await newAccount(browser);
-  const mail = await receiveMail(3225);
+  const mail = await receiveMail(Number(new URL(baseURL!).port) + 1000);
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Gửi liên kết đặt lại" }).click();
@@ -111,4 +112,39 @@ test("đặt lại mật khẩu qua email; link chỉ dùng được một lần
   await page.getByLabel("Mật khẩu").fill("mat-khau-moi-2");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("đổi mật khẩu trong cài đặt đăng xuất thiết bị khác", async ({ browser, page: other }) => {
+  const { email, page } = await newAccount(browser);
+  await other.goto("/login");
+  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("Mật khẩu").fill(PASSWORD);
+  await other.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(other).toHaveURL(/\/dashboard$/);
+
+  await page.goto("/settings");
+  await page.getByLabel("Mật khẩu hiện tại").fill("sai-mat-khau");
+  await page.getByLabel(/^Mật khẩu mới/).fill("mat-khau-doi-5");
+  await page.getByLabel("Nhập lại mật khẩu mới").fill("mat-khau-doi-5");
+  await page.getByRole("button", { name: "Đổi mật khẩu" }).click();
+  await expect(page.getByText("Mật khẩu hiện tại không đúng.")).toBeVisible();
+  await page.getByLabel("Mật khẩu hiện tại").fill(PASSWORD);
+  await page.getByLabel(/^Mật khẩu mới/).fill("mat-khau-doi-5");
+  await page.getByLabel("Nhập lại mật khẩu mới").fill("mat-khau-doi-5");
+  await page.getByRole("button", { name: "Đổi mật khẩu" }).click();
+  await expect(page.getByText(/Đã đổi mật khẩu/)).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await other.goto("/dashboard");
+  await expect(other).toHaveURL(/\/login$/);
+});
+
+test("đăng nhập sai liên tục bị giới hạn", async ({ request, baseURL }) => {
+  const attempt = () => request.post("/api/auth/sign-in/email", {
+    headers: { origin: baseURL! }, data: { email: "khong-co@example.com", password: "sai-mat-khau" },
+  });
+  const statuses: number[] = [];
+  for (let i = 0; i < 6; i++) statuses.push((await attempt()).status());
+  expect(statuses[0]).toBe(401);
+  expect(statuses).toContain(429);
 });

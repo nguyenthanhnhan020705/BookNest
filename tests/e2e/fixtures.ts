@@ -18,6 +18,8 @@ export async function newAccount(browser: Browser, name = "Người đọc"): Pr
 }
 
 export const test = base.extend<{ account: { page: Page; email: string } }>({
+  // The signed-out `page` gets its own IP per test too.
+  extraHTTPHeaders: async ({}, provide) => { await provide({ "x-forwarded-for": ip() }); },
   account: async ({ browser }, provide) => {
     const account = await newAccount(browser);
     await provide(account);
@@ -26,6 +28,14 @@ export const test = base.extend<{ account: { page: Page; email: string } }>({
 });
 
 export { expect };
+
+/** Pages stream their loading state first, so a missing record shows the not-found page with HTTP 200. */
+export async function expectNotFound(page: Page, url: string, secret: string) {
+  const body = await (await page.request.get(url)).text();
+  expect(body, url).not.toContain(secret);
+  await page.goto(url);
+  await expect(page.getByRole("heading", { name: "Không tìm thấy trang" }), url).toBeVisible();
+}
 
 export async function addBook(page: Page, title: string, pages = "200"): Promise<string> {
   await page.goto("/library/new");

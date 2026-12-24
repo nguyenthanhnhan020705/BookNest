@@ -13,7 +13,7 @@ export const SEARCH_LABELS = {
 };
 export type SearchType = keyof typeof SEARCH_LABELS;
 export const SEARCH_TYPES = Object.keys(SEARCH_LABELS) as SearchType[];
-export const isSearchType = (value: string | undefined): value is SearchType => value !== undefined && value in SEARCH_LABELS;
+export const isSearchType = (value: string | undefined): value is SearchType => value !== undefined && Object.hasOwn(SEARCH_LABELS, value);
 
 export const GROUP_LIMIT = 5;
 export const MAX_QUERY = 200;

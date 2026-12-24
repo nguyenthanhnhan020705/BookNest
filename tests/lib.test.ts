@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { books, topics } from "@/db/schema";
@@ -48,6 +48,7 @@ describe("dates", () => {
     expect(endOfMonth("2028-02-10")).toBe("2028-02-29");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(isValidDate("2026-02-30")).toBe(false);
+    expect(isValidDate("0000-01-01")).toBe(false);
   });
 });
 
@@ -72,12 +73,13 @@ describe("search", () => {
     const titles = ["Đắc nhân tâm", "Tăng 100% năng suất", "1000 ngày", "snake_case", "snakeXcase"];
     await db.insert(books).values(titles.map((title) => ({ userId, title, searchText: buildSearchText(title) })));
     const find = async (q: string) =>
-      (await db.select().from(books).where(matchesSearch(books.searchText, q))).map((b) => b.title);
+      (await db.select().from(books).where(and(eq(books.userId, userId), matchesSearch(books.searchText, q)))).map((b) => b.title);
     expect(await find("dac nhan")).toEqual(["Đắc nhân tâm"]);
     expect(await find("TÂM đắc")).toEqual(["Đắc nhân tâm"]);
     expect(await find("100%")).toEqual(["Tăng 100% năng suất"]);
     expect(await find("snake_case")).toEqual(["snake_case"]);
     expect(await find("a\\")).toEqual([]);
+    expect(await find("dac\0")).toEqual(["Đắc nhân tâm"]);
   });
 });
 

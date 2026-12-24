@@ -86,6 +86,7 @@ export function SignOutButton() {
         setPending(false);
         if (error) return toast("Chưa đăng xuất được. Vui lòng thử lại.", "error");
         // A full page load also drops cached private pages.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/login");
       }}
     >

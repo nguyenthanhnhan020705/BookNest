@@ -51,6 +51,25 @@ test("trích dẫn tách khỏi suy nghĩ cá nhân, có thể không gắn sác
   await expect(page.locator("main")).toContainText(/Không/);
 });
 
+test("cảnh báo khi bản nháp cũ hơn nội dung đã lưu ở nơi khác", async ({ account: { page } }) => {
+  const note = await addNote(page, "Bản gốc", "Nội dung đầu");
+  await page.goto(`${note}/edit`);
+  await page.getByLabel("Tiêu đề").fill("Bản nháp ở máy này");
+  const elsewhere = await page.context().browser()!.newContext({ storageState: { cookies: await page.context().cookies(), origins: [] } });
+  const other = await elsewhere.newPage();
+  await other.goto(`${note}/edit`);
+  await other.getByLabel("Tiêu đề").fill("Sửa ở điện thoại");
+  await other.getByRole("button", { name: "Lưu ghi chú" }).click();
+  await expect(other.getByRole("heading", { level: 1, name: "Sửa ở điện thoại" })).toBeVisible();
+  await elsewhere.close();
+
+  await page.reload();
+  await expect(page.getByLabel("Tiêu đề")).toHaveValue("Bản nháp ở máy này");
+  await expect(page.getByText(/đã được sửa ở nơi khác/)).toBeVisible();
+  await page.getByRole("button", { name: "Bỏ bản nháp" }).click();
+  await expect(page.getByLabel("Tiêu đề")).toHaveValue("Sửa ở điện thoại");
+});
+
 test("cài đặt giao diện tối được áp dụng và giữ lại", async ({ account: { page } }) => {
   await page.goto("/settings");
   await page.getByLabel(/Giao diện|Chủ đề màu|Màu/).first().selectOption("dark");

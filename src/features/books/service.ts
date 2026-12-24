@@ -21,6 +21,7 @@ export type BookFilters = {
 // so its tail is the author without diacritics, which sorts correctly in any collation.
 const authorKey = sql`right(${books.searchText}, char_length(${books.author}))`;
 const progressKey = sql`case when ${books.status} = 'completed' then 1
+  when ${books.totalPages} is null then null
   else least(1, ${books.pagesRead}::numeric / ${books.totalPages}) end`;
 
 const ORDER: Record<BookSort, SQL[]> = {
@@ -119,11 +120,18 @@ export async function updateBook(userId: string, id: string, input: unknown, tod
     const book = await lockBook(userId, id, tx);
     const dates = resolveDates(values, book.status, today);
     if (values.totalPages !== null) {
-      const [row] = await tx.select({ value: max(readingSessions.endPage) }).from(readingSessions)
+      const [row] = await tx.select({ value: max(readingSessions.endPage), lastOn: max(readingSessions.readOn) }).from(readingSessions)
         .where(eq(readingSessions.bookId, id));
       if (row?.value && values.totalPages < row.value) {
         const message = `Bạn đã ghi nhận đọc đến trang ${row.value}, nên tổng số trang không thể nhỏ hơn.`;
         throw new UserError(message, { totalPages: message });
+      }
+      // The page count was the missing piece: every page had already been read.
+      const nowFull = values.totalPages !== book.totalPages && book.pagesRead >= values.totalPages;
+      if (nowFull && row?.lastOn && values.status === book.status && book.status !== "completed") {
+        dates.status = "completed";
+        dates.finishedOn = row.lastOn;
+        if (dates.startedOn && dates.startedOn > row.lastOn) dates.startedOn = null;
       }
     }
     await tx.update(books).set({ ...values, ...dates }).where(eq(books.id, id));

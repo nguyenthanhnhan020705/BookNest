@@ -37,7 +37,7 @@ describe("reading sessions", () => {
     expect(done).toMatchObject({ status: "completed", pagesRead: 100, finishedOn: "2026-06-03" });
     expect(bookProgress(done)).toBe(100);
     await deleteSession(userId, (await newest(userId)).id);
-    expect(await getBook(userId, id)).toMatchObject({ status: "completed", pagesRead: 50 });
+    expect(await getBook(userId, id)).toMatchObject({ status: "reading", pagesRead: 50, finishedOn: null });
   });
 
   it("keeps a status chosen by hand after 100%", async () => {

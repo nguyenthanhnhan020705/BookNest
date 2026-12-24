@@ -46,6 +46,7 @@ function GoalCard({ goal, today }: { goal: GoalWithHistory; today: string }) {
       {goal.history.length > 0 && (
         <details>
           <summary className="min-h-9 content-center text-sm font-medium">Các kỳ trước</summary>
+          <p className="text-sm text-muted">So với mức mục tiêu hiện tại, tính cả thời gian tạm dừng.</p>
           <ul className="mt-1 divide-y divide-line text-sm">
             {goal.history.map((period) => (
               <li key={period.start} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -71,10 +72,9 @@ export default async function GoalsPage() {
   const user = await requireUser();
   const [settings, today] = await Promise.all([getSettings(user.id), getToday(user.id)]);
   const goals = await listGoalsWithHistory(user.id, today);
-  const initial: GoalFormValues = {
+  const initial: Omit<GoalFormValues, "startsOn"> = {
     type: settings.defaultGoalType ?? "books_per_year",
     target: settings.defaultGoalTarget ? String(settings.defaultGoalTarget) : "",
-    startsOn: today,
     endsOn: "",
   };
   const isFinished = (goal: GoalWithHistory) => goal.status === "ended" || (goal.endsOn !== null && goal.endsOn < today);
@@ -90,13 +90,13 @@ export default async function GoalsPage() {
     <>
       <PageHeader
         title="Mục tiêu đọc" description="Tiến độ được tính từ sách và phiên đọc bạn đã ghi."
-        actions={<NewGoalButton initial={initial} />}
+        actions={<NewGoalButton initial={initial} today={today} />}
       />
       {goals.length === 0 && (
         <EmptyState
           icon={Target} title="Bạn chưa đặt mục tiêu nào"
           description="Chọn một mục tiêu vừa sức, ví dụ số trang mỗi ngày hoặc số sách trong năm."
-          action={<NewGoalButton initial={initial} />}
+          action={<NewGoalButton initial={initial} today={today} />}
         />
       )}
       <div className="space-y-8">

@@ -17,11 +17,11 @@ export type JournalFormValues = {
   title: string; entryDate: string; bookId: string; content: string; feelings: string; lessons: string;
 };
 
-export function JournalForm({ userId, id, initial, books }: {
-  userId: string; id?: string; initial: JournalFormValues; books: { id: string; title: string; author: string | null }[];
+export function JournalForm({ userId, id, version, initial, books }: {
+  userId: string; id?: string; version?: string; initial: JournalFormValues; books: { id: string; title: string; author: string | null }[];
 }) {
   const router = useRouter();
-  const { value, update, clear, discard, restored } = useDraft(`draft:${userId}:journal:${id ?? "new"}`, initial);
+  const { value, update, clear, discard, restored, outdated } = useDraft(`draft:${userId}:journal:${id ?? "new"}`, initial, version);
   const { submit, pending, error, fieldErrors } = useSubmit(
     journalSchema,
     async (input) => (id ? updateJournalAction(id, input) : createJournalAction(input)),
@@ -31,8 +31,8 @@ export function JournalForm({ userId, id, initial, books }: {
     },
   );
   return (
-    <form noValidate className="max-w-3xl space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(value); }}>
-      <DraftNotice show={restored} onDiscard={discard} />
+    <form noValidate className="max-w-3xl space-y-5" onSubmit={(event) => { event.preventDefault(); void submit({ ...value, bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "" }); }}>
+      <DraftNotice show={restored} outdated={outdated} onDiscard={discard} />
       <Field label="Tiêu đề" error={fieldErrors.title} hint="Để trống để tự tạo từ nội dung">
         {(props) => <Input {...props} maxLength={200} value={value.title} onChange={(e) => update({ title: e.target.value })} />}
       </Field>

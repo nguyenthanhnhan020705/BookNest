@@ -14,7 +14,7 @@ export default async function EditJournalPage({ params }: { params: Promise<{ id
     <>
       <PageHeader title="Sửa nhật ký" />
       <JournalForm
-        userId={user.id} id={journal.id} books={books}
+        userId={user.id} id={journal.id} version={journal.updatedAt.toISOString()} books={books}
         initial={{
           title: journal.title, entryDate: journal.entryDate, bookId: journal.bookId ?? "",
           content: journal.content, feelings: journal.feelings ?? "", lessons: journal.lessons ?? "",

@@ -4,14 +4,18 @@ import { layoutGraph } from "./graph-layout";
 import type { NoteGraph } from "./service";
 
 const BOX = { width: 960, height: 640, padding: 70 };
+/** Few notes in the large box would sit far apart and need scrolling on a phone. */
+const SMALL_BOX = { width: 420, height: 320, padding: 80 };
 const shorten = (title: string) => (title.length > 24 ? `${title.slice(0, 23).trimEnd()}…` : title);
 
 /** Scrolls inside its own box on small screens, so labels stay readable. */
 export function Graph({ graph }: { graph: NoteGraph }) {
-  const points = layoutGraph(graph.nodes.map((node) => node.id), graph.edges, BOX);
+  const small = graph.nodes.length <= 8;
+  const box = small ? SMALL_BOX : BOX;
+  const points = layoutGraph(graph.nodes.map((node) => node.id), graph.edges, box);
   return (
     <div role="region" aria-label="Đồ thị kết nối, có thể cuộn ngang" tabIndex={0} className="overflow-x-auto rounded-xl border border-line bg-surface">
-      <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} className="block w-full min-w-[48rem]">
+      <svg viewBox={`0 0 ${box.width} ${box.height}`} className={small ? "mx-auto block w-full max-w-2xl" : "block w-full min-w-[48rem]"}>
         <g aria-hidden className="stroke-line-strong" strokeWidth={1.5}>
           {graph.edges.map(([a, b]) => {
             const [from, to] = [points.get(a)!, points.get(b)!];

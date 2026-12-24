@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3210;
+const PORT = Number(process.env.E2E_PORT ?? 3210);
+/** Where the password reset test listens for mail. */
+const SMTP_PORT = PORT + 1000;
 const baseURL = `http://localhost:${PORT}`;
 // A fresh database per run. Never points at development or production data.
 const database = process.env.E2E_DATABASE_URL ?? `pglite://.data/e2e-${Date.now()}`;
@@ -33,7 +35,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "e2e-only-secret-e2e-only-secret-0000",
       BETTER_AUTH_URL: baseURL,
       SMTP_HOST: "127.0.0.1",
-      SMTP_PORT: "3225",
+      SMTP_PORT: String(SMTP_PORT),
     },
   },
 });

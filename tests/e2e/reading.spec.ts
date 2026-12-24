@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { addBook, addNote, addSession, expect, newAccount, test } from "./fixtures";
+import { addBook, addNote, addSession, expect, expectNotFound, newAccount, test } from "./fixtures";
 
 test("thêm sách, đọc chồng lấn, hoàn thành, dashboard khớp", async ({ account: { page } }) => {
   await page.goto("/dashboard");
@@ -30,6 +30,10 @@ test("thêm sách, đọc chồng lấn, hoàn thành, dashboard khớp", async 
 
   await addSession(page, "151", "200");
   await expect(page.getByLabel("Trạng thái đọc")).toHaveValue("completed");
+  await page.getByLabel("Trạng thái đọc").selectOption("paused");
+  await expect(page.getByRole("dialog")).toContainText("Ngày hoàn thành sẽ bị xóa");
+  await page.getByRole("dialog").getByRole("button", { name: "Hủy" }).click();
+  await expect(page.getByLabel("Trạng thái đọc")).toHaveValue("completed");
 
   await page.goto("/dashboard");
   await expect(page.locator("main")).toContainText("200");
@@ -57,7 +61,7 @@ test("xóa sách giữ ghi chú", async ({ account: { page } }) => {
   await expect(page).toHaveURL(/\/library$/);
   await page.goto(noteUrl);
   await expect(page.getByText("Điều đã học")).toBeVisible();
-  expect((await page.goto(bookUrl))!.status()).toBe(404);
+  await expectNotFound(page, bookUrl, "Sách sẽ xóa");
 });
 
 test("ảnh bìa: tải lên, chỉ chủ sở hữu xem được, từ chối file giả", async ({ account: { page }, browser }) => {
@@ -73,7 +77,7 @@ test("ảnh bìa: tải lên, chỉ chủ sở hữu xem được, từ chối f
   await page.getByRole("button", { name: "Lưu thay đổi" }).click();
   const image = page.locator('main img[src*="/api/covers/"]').first();
   await expect(image).toBeVisible();
-  expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(600);
   const src = (await image.getAttribute("src"))!;
   const own = await page.request.get(src);
   expect(own.status()).toBe(200);
@@ -112,9 +116,8 @@ test("tài khoản khác không mở hoặc tìm thấy dữ liệu", async ({ a
   const bookUrl = await addBook(page, "Bí mật của A");
   const noteUrl = await addNote(page, "Ghi chú bí mật", "nội dung riêng");
   const other = await newAccount(browser);
-  for (const url of [bookUrl, `${bookUrl}/edit`, noteUrl, `${noteUrl}/edit`]) {
-    expect((await other.page.goto(url))!.status(), url).toBe(404);
-  }
+  for (const url of [bookUrl, `${bookUrl}/edit`]) await expectNotFound(other.page, url, "Bí mật của A");
+  for (const url of [noteUrl, `${noteUrl}/edit`]) await expectNotFound(other.page, url, "Ghi chú bí mật");
   await other.page.goto("/search?q=bi+mat");
   await expect(other.page.locator("main")).not.toContainText("Bí mật của A");
   const backup = await (await other.page.request.get("/api/export/backup")).text();

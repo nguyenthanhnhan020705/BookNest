@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // migrations are read from disk at runtime when the embedded database is used
   outputFileTracingIncludes: { "/*": ["./drizzle/**/*"] },
-  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   async headers() {
     return [
       {

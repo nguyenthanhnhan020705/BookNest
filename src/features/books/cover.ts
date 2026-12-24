@@ -23,7 +23,7 @@ async function toWebp(input: Buffer): Promise<Buffer> {
 
 export async function saveCover(userId: string, bookId: string, input: Buffer): Promise<void> {
   if (input.length === 0) throw new UserError(INVALID, { cover: INVALID });
-  if (input.length > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 5 MB.", { cover: "Ảnh bìa tối đa 5 MB." });
+  if (input.length > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 4 MB.", { cover: "Ảnh bìa tối đa 4 MB." });
   const data = await toWebp(input);
   const contentType = "image/webp";
   await db.transaction(async (tx) => {

@@ -1,3 +1,5 @@
+import { stripNul } from "./names";
+
 export const PAGE_SIZE = 24;
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageCount: number };
@@ -13,5 +15,7 @@ export function toPaged<T>(items: T[], total: number, page: number): Paged<T> {
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export const first = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
+export function first(value: string | string[] | undefined): string | undefined {
+  const single = Array.isArray(value) ? value[0] : value;
+  return single === undefined ? undefined : stripNul(single);
+}

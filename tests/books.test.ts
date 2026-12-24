@@ -129,6 +129,6 @@ describe("covers", () => {
     for (const data of ["", "not an image", svg]) {
       await expect(saveCover(userId, id, Buffer.from(data))).rejects.toThrow("không phải ảnh");
     }
-    await expect(saveCover(userId, id, Buffer.alloc(5 * 1024 * 1024 + 1))).rejects.toThrow("5 MB");
+    await expect(saveCover(userId, id, Buffer.alloc(4 * 1024 * 1024 + 1))).rejects.toThrow("4 MB");
   });
 });

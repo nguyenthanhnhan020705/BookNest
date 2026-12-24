@@ -18,13 +18,13 @@ export type NoteFormValues = {
   sourceTitle: string; sourceAuthor: string; sourceUrl: string; importance: string; topicIds: string[]; tags: string[];
 };
 
-export function NoteForm({ userId, noteId, initial, books, topics, tags }: {
-  userId: string; noteId?: string; initial: NoteFormValues;
+export function NoteForm({ userId, noteId, version, initial, books, topics, tags }: {
+  userId: string; noteId?: string; version?: string; initial: NoteFormValues;
   books: { id: string; title: string; author: string | null }[];
   topics: { id: string; name: string }[]; tags: { name: string }[];
 }) {
   const router = useRouter();
-  const { value, update, clear, discard, restored } = useDraft(`draft:${userId}:note:${noteId ?? "new"}`, initial);
+  const { value, update, clear, discard, restored, outdated } = useDraft(`draft:${userId}:note:${noteId ?? "new"}`, initial, version);
   const { submit, pending, error, fieldErrors } = useSubmit(
     noteSchema,
     (input) => (noteId ? updateNoteAction(noteId, input) : createNoteAction(input)),
@@ -48,7 +48,7 @@ export function NoteForm({ userId, noteId, initial, books, topics, tags }: {
       }}
     >
       <div className="min-w-0 space-y-5">
-        <DraftNotice show={restored} onDiscard={discard} />
+        <DraftNotice show={restored} outdated={outdated} onDiscard={discard} />
         <Field label="Tiêu đề" required error={fieldErrors.title}>
           {(props) => <Input {...props} value={value.title} maxLength={300} onChange={(e) => update({ title: e.target.value })} />}
         </Field>

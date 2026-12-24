@@ -17,11 +17,11 @@ export type HighlightFormValues = {
   savedOn: string; tags: string[]; isFavorite: boolean;
 };
 
-export function HighlightForm({ id, draftKey, initial, books, tags }: {
-  id?: string; draftKey: string; initial: HighlightFormValues; books: BookOption[]; tags: { name: string }[];
+export function HighlightForm({ id, version, draftKey, initial, books, tags }: {
+  id?: string; version?: string; draftKey: string; initial: HighlightFormValues; books: BookOption[]; tags: { name: string }[];
 }) {
   const router = useRouter();
-  const { value, update, clear, discard, restored } = useDraft(draftKey, initial);
+  const { value, update, clear, discard, restored, outdated } = useDraft(draftKey, initial, version);
   const { submit, pending, error, fieldErrors } = useSubmit(
     highlightSchema,
     (input) => (id ? updateHighlight(id, input) : createHighlight(input)),
@@ -33,8 +33,8 @@ export function HighlightForm({ id, draftKey, initial, books, tags }: {
 
   return (
     <Card>
-      <form noValidate className="space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(value); }}>
-        <DraftNotice show={restored} onDiscard={discard} />
+      <form noValidate className="space-y-5" onSubmit={(event) => { event.preventDefault(); void submit({ ...value, bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "" }); }}>
+        <DraftNotice show={restored} outdated={outdated} onDiscard={discard} />
         <Field label="Nội dung trích dẫn" required error={fieldErrors.quote} hint="Chép nguyên văn từ nguồn">
           {(props) => <Textarea {...props} rows={6} className="font-serif" value={value.quote} onChange={(e) => update({ quote: e.target.value })} />}
         </Field>

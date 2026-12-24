@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { TopicPicker } from "@/components/ui/pickers";
@@ -22,12 +22,14 @@ export function BookForm({ book, topics, genres, today }: {
   const genreListId = useId();
   const [status, setStatus] = useState<BookStatus>(book?.status ?? "want_to_read");
   const [topicIds, setTopicIds] = useState(book?.topics.map((t) => t.id) ?? []);
-  const [cover, setCover] = useState<File | null>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const [hasNewCover, setHasNewCover] = useState(false);
   const [coverError, setCoverError] = useState<string>();
   const [dropCover, setDropCover] = useState(false);
 
   /** The book itself is already saved here, so a cover problem is reported without losing the form. */
   async function saveCover(id: string) {
+    const cover = coverInput.current?.files?.[0];
     let failure: string | undefined;
     try {
       if (cover) {
@@ -55,11 +57,14 @@ export function BookForm({ book, topics, genres, today }: {
     { success: book ? "Đã lưu thay đổi" : "Đã thêm sách", onSuccess: ({ id }) => router.push(`/library/${id}`) },
   );
 
-  function chooseCover(file: File | null) {
+  /** Reads the input itself: a file picked before the page became interactive fires no change event. */
+  function checkCover(): boolean {
+    const file = coverInput.current?.files?.[0];
     const problem = file && !COVER_TYPES.includes(file.type) ? "Hãy chọn ảnh JPG, PNG, WebP, GIF hoặc AVIF."
-      : file && file.size > MAX_COVER_BYTES ? "Ảnh bìa tối đa 5 MB." : undefined;
+      : file && file.size > MAX_COVER_BYTES ? "Ảnh bìa tối đa 4 MB." : undefined;
     setCoverError(problem);
-    setCover(problem ? null : file);
+    setHasNewCover(Boolean(file) && !problem);
+    return !problem;
   }
 
   return (
@@ -67,7 +72,7 @@ export function BookForm({ book, topics, genres, today }: {
       noValidate className="max-w-3xl space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (coverError) return;
+        if (!checkCover()) return;
         void submit({ ...Object.fromEntries(new FormData(event.currentTarget)), topicIds });
       }}
     >
@@ -123,13 +128,13 @@ export function BookForm({ book, topics, genres, today }: {
       <TopicPicker topics={topics} value={topicIds} onChange={setTopicIds} error={fieldErrors.topicIds} />
       <Field
         label={book?.coverUpdatedAt ? "Thay ảnh bìa" : "Ảnh bìa"} error={coverError}
-        hint="JPG, PNG, WebP, GIF hoặc AVIF, tối đa 5 MB"
+        hint="JPG, PNG, WebP, GIF hoặc AVIF, tối đa 4 MB"
       >
         {(props) => (
-          <Input {...props} type="file" accept={COVER_TYPES.join(",")} className="py-2" onChange={(event) => chooseCover(event.target.files?.[0] ?? null)} />
+          <Input {...props} ref={coverInput} type="file" accept={COVER_TYPES.join(",")} className="py-2" onChange={checkCover} />
         )}
       </Field>
-      {book?.coverUpdatedAt && !cover && (
+      {book?.coverUpdatedAt && !hasNewCover && (
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-accent" checked={dropCover} onChange={(event) => setDropCover(event.target.checked)} />
           Bỏ ảnh bìa hiện tại

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, max, min } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { books, readingSessions } from "@/db/schema";
 import { lockBook, type Book } from "@/features/books/service";
@@ -58,16 +58,42 @@ function checkPages(book: Book, endPage: number) {
   }
 }
 
+type DateSpan = { first: string; last: string };
+
+async function sessionSpan(tx: DbOrTx, bookId: string): Promise<DateSpan | undefined> {
+  const [row] = await tx.select({ first: min(readingSessions.readOn), last: max(readingSessions.readOn) })
+    .from(readingSessions).where(eq(readingSessions.bookId, bookId));
+  return row?.first && row.last ? { first: row.first, last: row.last } : undefined;
+}
+
 /**
  * Recomputes the locked book from its sessions. `newActivityOn` is set when a session
- * was added to this book: it resumes a book that was waiting or paused.
+ * was added to this book: it resumes a book that was waiting or paused. `before` is the
+ * span of the sessions before an edit or delete: book dates that came from it follow the change.
  */
-async function syncBook(tx: DbOrTx, book: Book, newActivityOn?: string): Promise<SessionSaved> {
+async function syncBook(
+  tx: DbOrTx, book: Book, { newActivityOn, before }: { newActivityOn?: string; before?: DateSpan },
+): Promise<SessionSaved> {
   const sessions = await tx
     .select({ startPage: readingSessions.startPage, endPage: readingSessions.endPage, readOn: readingSessions.readOn })
     .from(readingSessions).where(eq(readingSessions.bookId, book.id)).orderBy(asc(readingSessions.readOn));
   const pagesRead = countUnionPages(sessions);
   let { status, startedOn, finishedOn } = book;
+  const wasFull = book.totalPages !== null && book.pagesRead >= book.totalPages;
+  const isFull = book.totalPages !== null && pagesRead >= book.totalPages;
+
+  // Correcting or deleting the session that finished the book reopens it.
+  // A book completed by hand without full sessions is left alone.
+  if (status === "completed" && wasFull && !isFull) {
+    status = "reading";
+    finishedOn = null;
+  }
+  if (before && sessions.length > 0) {
+    const [first, last] = [sessions[0]!.readOn, sessions.at(-1)!.readOn];
+    if (finishedOn === before.last && isFull) finishedOn = last;
+    if (startedOn === before.first) startedOn = first;
+    if (startedOn && finishedOn && startedOn > finishedOn) startedOn = first <= finishedOn ? first : null;
+  }
 
   if (newActivityOn) {
     if (status === "want_to_read" || status === "paused") status = "reading";
@@ -76,8 +102,7 @@ async function syncBook(tx: DbOrTx, book: Book, newActivityOn?: string): Promise
   }
 
   // Only the change that crosses 100% completes the book, so a status chosen by hand afterwards is kept.
-  const completed = status !== "completed" && book.totalPages !== null
-    && book.pagesRead < book.totalPages && pagesRead >= book.totalPages;
+  const completed = status !== "completed" && !wasFull && isFull;
   if (completed) {
     status = "completed";
     finishedOn = sessions.at(-1)!.readOn;
@@ -94,7 +119,7 @@ export async function createSession(userId: string, input: unknown, today: strin
     const book = await lockBook(userId, values.bookId, tx);
     checkPages(book, values.endPage);
     await tx.insert(readingSessions).values({ ...values, userId });
-    return syncBook(tx, book, values.readOn);
+    return syncBook(tx, book, { newActivityOn: values.readOn });
   });
 }
 
@@ -116,10 +141,11 @@ export async function updateSession(userId: string, id: string, input: unknown, 
     }
     const book = locked.get(values.bookId)!;
     checkPages(book, values.endPage);
+    const before = await sessionSpan(tx, previous.bookId);
     await tx.update(readingSessions).set(values).where(eq(readingSessions.id, id));
     const moved = previous.bookId !== values.bookId;
-    if (moved) await syncBook(tx, locked.get(previous.bookId)!);
-    return syncBook(tx, book, moved ? values.readOn : undefined);
+    if (moved) await syncBook(tx, locked.get(previous.bookId)!, { before });
+    return syncBook(tx, book, moved ? { newActivityOn: values.readOn } : { before });
   });
 }
 
@@ -127,7 +153,8 @@ export async function deleteSession(userId: string, id: string): Promise<void> {
   await db.transaction(async (tx) => {
     const session = await lockSession(userId, id, tx);
     const book = await lockBook(userId, session.bookId, tx);
+    const before = await sessionSpan(tx, book.id);
     await tx.delete(readingSessions).where(eq(readingSessions.id, id));
-    await syncBook(tx, book);
+    await syncBook(tx, book, { before });
   });
 }
