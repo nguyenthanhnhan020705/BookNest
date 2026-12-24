@@ -1,4 +1,8 @@
+import fs from "node:fs";
 import { getHandle } from "@/db";
+
+// Variables already set in the shell take precedence over .env.
+if (fs.existsSync(".env")) process.loadEnvFile(".env");
 
 async function main() {
   const handle = getHandle();

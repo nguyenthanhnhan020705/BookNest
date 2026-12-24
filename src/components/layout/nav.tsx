@@ -4,7 +4,7 @@ import {
   BookMarked, BookOpen, Library, LayoutDashboard, LogOut, Menu, NotebookPen, Quote, Search, Settings, Share2, Tags, Target, Vault, X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -75,7 +75,6 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function SignOutButton() {
-  const router = useRouter();
   const toast = useToast();
   const [pending, setPending] = useState(false);
   return (
@@ -86,8 +85,8 @@ export function SignOutButton() {
         const { error } = await authClient.signOut();
         setPending(false);
         if (error) return toast("Chưa đăng xuất được. Vui lòng thử lại.", "error");
-        router.replace("/login");
-        router.refresh();
+        // A full page load also drops cached private pages.
+        window.location.assign("/login");
       }}
     >
       <LogOut aria-hidden className="size-5" />Đăng xuất

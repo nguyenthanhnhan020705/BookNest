@@ -1,0 +1,71 @@
+# BookNest
+
+Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi tiến độ, viết nhật ký, lưu trích dẫn, xây kho ghi chú và kết nối chúng với nhau. Giao diện tiếng Việt, mỗi tài khoản chỉ thấy dữ liệu của mình.
+
+## Tính năng
+
+- Thư viện sách, ảnh bìa, năm trạng thái đọc, tìm kiếm, lọc và sắp xếp
+- Phiên đọc theo khoảng trang, tự loại phần đọc trùng
+- Sáu loại mục tiêu đọc theo ngày, tuần, tháng, năm
+- Nhật ký đọc và ghi chú Markdown, có bản nháp tự lưu trên trình duyệt
+- Trích dẫn tách riêng với suy nghĩ cá nhân
+- Chủ đề, thẻ, liên kết hai chiều giữa ghi chú, xem dạng danh sách hoặc đồ thị
+- Tìm kiếm toàn cục, gõ không dấu vẫn ra kết quả
+- Tổng quan bằng số liệu thật; xuất CSV, JSON và gói sao lưu JSON
+
+## Công nghệ
+
+Next.js (App Router), TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL, Better Auth, Zod, Recharts, Vitest, Playwright.
+
+## Chạy trên máy
+
+Cần Node.js 22 trở lên.
+
+```bash
+npm install
+npm run dev
+```
+
+Mở http://localhost:3000 và đăng ký tài khoản. Không cần cấu hình gì thêm: khi chưa có `DATABASE_URL`, app dùng PostgreSQL nhúng (PGlite), lưu tại `.data/pglite` và tự chạy migration.
+
+- **Quên mật khẩu:** khi chưa cấu hình SMTP, liên kết đặt lại hiện trong terminal đang chạy `npm run dev`.
+- **Một tiến trình một lúc:** dữ liệu nhúng chỉ mở được bởi một tiến trình. Hãy dừng dev server trước khi chạy `db:seed`.
+
+### Dùng PostgreSQL riêng
+
+Chép `.env.example` thành `.env`, điền `DATABASE_URL`, rồi:
+
+```bash
+npm run db:migrate
+npm run dev
+```
+
+### Dữ liệu mẫu (chỉ để phát triển)
+
+Đăng ký một tài khoản trống, dừng dev server, rồi chạy (PowerShell):
+
+```powershell
+$env:SEED_EMAIL="ban@example.com"; npm run db:seed
+```
+
+## Lệnh
+
+| Lệnh | Việc |
+|---|---|
+| `npm run dev` | Chạy khi phát triển |
+| `npm run build`, `npm start` | Build và chạy production |
+| `npm run lint`, `npm run typecheck` | Kiểm tra mã nguồn |
+| `npm test` | Unit và integration test trên PostgreSQL nhúng |
+| `npm run test:e2e` | Test trên trình duyệt; cần chạy `npm run build` trước |
+| `npm run db:generate` | Tạo migration sau khi sửa schema |
+| `npm run db:migrate` | Áp dụng migration |
+
+E2E dùng Microsoft Edge trên Windows. Hệ điều hành khác: chạy `npx playwright install chromium` rồi đặt `E2E_CHANNEL=chromium`.
+
+## Tài liệu
+
+- [Kiến trúc](docs/architecture.md)
+- [Cơ sở dữ liệu](docs/database-schema.md) và [ERD](docs/erd.md)
+- [Hướng dẫn triển khai](docs/deployment-guide.md)
+- [Báo cáo kiểm thử và trạng thái tính năng](docs/testing-report.md)
+- [Đặc tả sản phẩm](BOOKNEST_PROJECT_SPEC.md)

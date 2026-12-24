@@ -1,0 +1,49 @@
+# Kiến trúc
+
+```
+Trình duyệt
+  ├─ Trang (server component)  ──► features/<x>/service.ts ──► Drizzle ──► PostgreSQL
+  ├─ Form ──► server action ──► runAction (lấy userId từ session) ──► service
+  └─ /api/auth, /api/covers, /api/export
+```
+
+| Thư mục | Trách nhiệm |
+|---|---|
+| `src/app` | Route, trang, loading/error |
+| `src/features/<x>` | `service.ts` nghiệp vụ và truy vấn, `schema.ts` Zod, `actions.ts` server action, còn lại là giao diện |
+| `src/components` | Giao diện dùng chung |
+| `src/lib` | Session, xử lý lỗi, ngày tháng, khoảng trang, tìm kiếm |
+| `src/db`, `drizzle` | Schema và migration |
+
+## Phân quyền
+
+1. `userId` chỉ đến từ session được kiểm tra ở server (`requireUser`). Không có action nào nhận `userId` từ client.
+2. Mọi hàm service nhận `userId` ở tham số đầu và lọc theo nó.
+3. Id do client gửi để liên kết (sách, chủ đề, ghi chú) phải qua `assertOwned` trước khi ghi.
+4. Bản ghi của người khác trả về "không tìm thấy", không tiết lộ là nó tồn tại.
+
+Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. Nếu sau này cho client truy cập thẳng database thì phải bổ sung RLS.
+
+## Quy tắc tính toán
+
+- **Trang đã đọc:** hợp các khoảng trang của từng sách. Đọc 1–10 rồi 5–15 là 15 trang. Giá trị lưu ở `books.pages_read`, được tính lại trong cùng transaction với phiên đọc, có khóa dòng sách.
+- **Trang theo ngày/tháng:** trang được tính vào ngày đầu tiên nó được đọc. Đọc lại không cộng thêm, nên tổng các ngày luôn bằng tổng chung.
+- **Phần trăm:** trang đã đọc chia tổng trang; sách đã hoàn thành luôn là 100%; thiếu tổng trang thì không hiện phần trăm.
+- **"Hôm nay":** theo múi giờ trong cài đặt, mặc định Asia/Ho_Chi_Minh. Tuần bắt đầu từ thứ Hai.
+
+## Lý do chọn
+
+| Lựa chọn | Lý do |
+|---|---|
+| Next.js một khối | Một dự án, một lần deploy, không cần API riêng cho v1.0 |
+| PostgreSQL qua Drizzle | Ràng buộc và khóa ngoại thật; chuyển được giữa Neon, Supabase hoặc máy chủ riêng |
+| PGlite khi phát triển và test | Cùng SQL với PostgreSQL mà không phải cài đặt |
+| Better Auth | Tài khoản nằm trong database của dự án, không phụ thuộc nhà cung cấp |
+| Ảnh bìa trong database | Ảnh được nén nhỏ, dùng chung phân quyền và sao lưu; không cần thêm dịch vụ lưu trữ |
+| Cột `search_text` + `LIKE` | Tìm tiếng Việt không dấu, không cần extension |
+
+## Giới hạn đã biết
+
+- `LIKE '%từ%'` quét dữ liệu của một người dùng. Đủ nhanh cho kho cá nhân; nếu một tài khoản có hàng chục nghìn ghi chú thì nên thêm `pg_trgm`.
+- Tìm kiếm khớp chuỗi con, không xếp hạng theo mức độ liên quan.
+- Email chưa được xác minh khi đăng ký.

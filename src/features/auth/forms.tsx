@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { z } from "zod";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -60,20 +59,17 @@ function AuthForm<S extends z.ZodType>({ title, schema, fields, submitLabel, onS
 
 const link = "font-medium text-accent underline";
 
-function useEnterApp() {
-  const router = useRouter();
-  return () => { router.replace("/dashboard"); router.refresh(); };
-}
+/** A full page load, so the account's theme applies and nothing cached before sign-in is reused. */
+const enterApp = () => window.location.assign("/dashboard");
 
 export function LoginForm() {
-  const enter = useEnterApp();
   return (
     <AuthForm
       title="Đăng nhập" schema={loginSchema} submitLabel="Đăng nhập"
       fields={[EMAIL, { name: "password", label: "Mật khẩu", type: "password", autoComplete: "current-password" }]}
       onSubmit={async (values) => {
         const result = await authClient.signIn.email(values);
-        if (!result.error) enter();
+        if (!result.error) enterApp();
         return result;
       }}
     >
@@ -86,14 +82,13 @@ export function LoginForm() {
 }
 
 export function RegisterForm() {
-  const enter = useEnterApp();
   return (
     <AuthForm
       title="Tạo tài khoản" schema={registerSchema} submitLabel="Đăng ký"
       fields={[{ name: "name", label: "Tên hiển thị", type: "text", autoComplete: "name" }, EMAIL, NEW_PASSWORD]}
       onSubmit={async (values) => {
         const result = await authClient.signUp.email(values);
-        if (!result.error) enter();
+        if (!result.error) enterApp();
         return result;
       }}
     >
