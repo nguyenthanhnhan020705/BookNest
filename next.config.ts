@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // migrations are read from disk at runtime when the embedded database is used
   outputFileTracingIncludes: { "/*": ["./drizzle/**/*"] },
-  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: "5mb" } },
   async headers() {
     return [
       {
