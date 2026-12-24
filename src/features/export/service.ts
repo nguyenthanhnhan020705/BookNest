@@ -119,7 +119,7 @@ export async function getBackup(userId: string, now: Date = new Date()) {
       format: "booknest-backup",
       version: 1,
       exportedAt: now.toISOString(),
-      notes: ["Ảnh bìa sách không nằm trong file này."],
+      notes: ["Ảnh bìa và file PDF của sách không nằm trong file này."],
       profile: profile ?? null,
       settings: settings ?? null,
       data,

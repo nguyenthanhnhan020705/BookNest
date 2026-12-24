@@ -11,6 +11,8 @@ import { BookCover } from "@/features/books/book-cover";
 import { loadBook } from "@/features/books/load";
 import { listBookOptions } from "@/features/books/options";
 import { getRelatedContent } from "@/features/books/service";
+import { FileCard } from "@/features/reader/file-card";
+import { getBookFile } from "@/features/reader/service";
 import { getLastPages, listSessions } from "@/features/sessions/service";
 import { AddSessionButton } from "@/features/sessions/session-dialog";
 import { SessionList } from "@/features/sessions/session-list";
@@ -29,12 +31,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params, searchParams }: Props) {
   const { user, book } = await loadBook((await params).id);
-  const [sessions, lastPages, related, bookOptions, today] = await Promise.all([
+  const [sessions, lastPages, related, bookOptions, today, file] = await Promise.all([
     listSessions(user.id, { bookId: book.id, page: parsePage((await searchParams).page) }),
     getLastPages(user.id, [book.id]),
     getRelatedContent(user.id, book.id),
     listBookOptions(user.id),
     getToday(user.id),
+    getBookFile(user.id, book.id),
   ]);
   const { counts } = related;
   const facts: [string, ReactNode][] = [
@@ -77,6 +80,7 @@ export default async function BookPage({ params, searchParams }: Props) {
           )}
         </div>
         <div className="min-w-0 space-y-6">
+          <FileCard bookId={book.id} file={file} />
           <Card className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-semibold">Tiến độ</h2>
