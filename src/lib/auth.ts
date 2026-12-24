@@ -19,6 +19,8 @@ function createAuth() {
     appName: "BookNest",
     baseURL: baseURL || "http://localhost:3000",
     secret: secret || "booknest-development-only-secret-0000",
+    // `next dev` picks another port when 3000 is busy.
+    trustedOrigins: process.env.NODE_ENV === "production" ? [] : ["http://localhost:*"],
     telemetry: { enabled: false },
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {

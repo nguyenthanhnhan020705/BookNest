@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg", "sharp"],
   poweredByHeader: false,
+  agentRules: false,
   // migrations are read from disk at runtime when the embedded database is used
   outputFileTracingIncludes: { "/*": ["./drizzle/**/*"] },
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
