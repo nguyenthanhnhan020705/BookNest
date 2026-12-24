@@ -1,0 +1,17 @@
+export const PAGE_SIZE = 24;
+
+export type Paged<T> = { items: T[]; total: number; page: number; pageCount: number };
+
+export function parsePage(value: string | string[] | undefined): number {
+  const page = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(page) && page > 0 && page < 100_000 ? page : 1;
+}
+
+export function toPaged<T>(items: T[], total: number, page: number): Paged<T> {
+  return { items, total, page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export const first = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;

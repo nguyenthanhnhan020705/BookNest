@@ -1,0 +1,75 @@
+"use client";
+
+import { Search } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTransition } from "react";
+import { Button } from "./button";
+import { Input, Select } from "./form";
+
+export type FilterSelect = {
+  name: string; label: string; options: { value: string; label: string }[];
+  /** Label of the empty choice. Omit it when a value is always required, such as sorting. */
+  all?: string; defaultValue?: string;
+};
+export type FilterDate = { name: string; label: string };
+
+/** Filters live in the query string, so they survive reloads and can be bookmarked. */
+export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
+  searchPlaceholder?: string; selects?: FilterSelect[]; dates?: FilterDate[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [pending, startTransition] = useTransition();
+
+  function apply(changes: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    for (const [name, value] of Object.entries(changes)) {
+      if (value) next.set(name, value);
+      else next.delete(name);
+    }
+    startTransition(() => router.replace(`${pathname}?${next}`, { scroll: false }));
+  }
+
+  const names = [...(searchPlaceholder ? ["q"] : []), ...selects.map((s) => s.name), ...dates.map((d) => d.name)];
+  const active = names.some((name) => params.get(name));
+
+  return (
+    <div className="mb-6 flex flex-wrap items-end gap-3" aria-busy={pending}>
+      {searchPlaceholder && (
+        <form
+          role="search" className="flex min-w-0 flex-1 basis-64 gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            apply({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
+          }}
+        >
+          <Input
+            key={params.get("q") ?? ""} type="search" name="q" aria-label={searchPlaceholder}
+            placeholder={searchPlaceholder} defaultValue={params.get("q") ?? ""}
+          />
+          <Button type="submit" variant="secondary" aria-label="Tìm"><Search aria-hidden className="size-4" /></Button>
+        </form>
+      )}
+      {selects.map((select) => (
+        <label key={select.name} className="min-w-36 flex-1 space-y-1 text-xs text-muted sm:max-w-52">
+          <span>{select.label}</span>
+          <Select
+            value={params.get(select.name) ?? select.defaultValue ?? ""} options={select.options}
+            placeholder={select.all} onChange={(event) => apply({ [select.name]: event.target.value })}
+          />
+        </label>
+      ))}
+      {dates.map((date) => (
+        <label key={date.name} className="min-w-36 flex-1 space-y-1 text-xs text-muted sm:max-w-44">
+          <span>{date.label}</span>
+          <Input type="date" value={params.get(date.name) ?? ""} onChange={(event) => apply({ [date.name]: event.target.value })} />
+        </label>
+      ))}
+      {active && (
+        <Button variant="ghost" onClick={() => apply(Object.fromEntries(names.map((name) => [name, ""])))}>Xóa bộ lọc</Button>
+      )}
+    </div>
+  );
+}
