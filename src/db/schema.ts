@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean, check, customType, date, index, integer, pgEnum, pgTable, primaryKey,
-  text, timestamp, unique, uuid,
+  text, timestamp, unique, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
@@ -91,6 +91,39 @@ export const bookCovers = pgTable("book_covers", {
   contentType: text("content_type").notNull(),
   data: bytea("data").notNull(),
 });
+
+/** A PDF of a book. Rows without `completed_at` are uploads in progress and are never served. */
+export const bookFiles = pgTable(
+  "book_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerId(),
+    bookId: uuid("book_id").notNull().references(() => books.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    size: integer("size").notNull(),
+    pageCount: integer("page_count").notNull(),
+    /** Where the reader resumes; unrelated to reading progress. */
+    lastPage: integer("last_page").notNull().default(1),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("book_files_book_idx").on(t.bookId),
+    uniqueIndex("book_files_book_ready_unique").on(t.bookId).where(sql`${t.completedAt} is not null`),
+    check("book_files_size_check", sql`${t.size} > 0`),
+    check("book_files_pages_check", sql`${t.pageCount} > 0 and ${t.lastPage} between 1 and ${t.pageCount}`),
+  ],
+);
+
+export const bookFileChunks = pgTable(
+  "book_file_chunks",
+  {
+    fileId: uuid("file_id").notNull().references(() => bookFiles.id, { onDelete: "cascade" }),
+    index: integer("index").notNull(),
+    data: bytea("data").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.fileId, t.index] })],
+);
 
 export const readingSessions = pgTable(
   "reading_sessions",
