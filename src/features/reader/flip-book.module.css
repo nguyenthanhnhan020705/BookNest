@@ -1,0 +1,25 @@
+/* The page size comes from --pw and --ph, set by FlipBook. Paper stays light in the dark theme, like the PDF itself. */
+.book { position: relative; flex: none; margin: auto; width: calc(var(--pw) * 2); height: var(--ph); perspective: 3200px; cursor: pointer; user-select: none; transition: translate 0.4s ease; }
+.single { width: var(--pw); }
+.shift[data-lone="right"] { translate: -25% 0; }
+.shift[data-lone="left"] { translate: 25% 0; }
+
+.slot { position: absolute; top: 0; width: var(--pw); height: var(--ph); background: #fdfbf6; box-shadow: 0 1px 0 #d4cab6, 0 4px 0 -1px #e7e0d1, 0 5px 0 -1px #d4cab6, 0 16px 34px rgb(0 0 0 / 0.28); }
+.left { left: 0; }
+.right { right: 0; }
+.single .left { display: none; }
+.empty { visibility: hidden; }
+.slot canvas, .leaf canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.spine { position: absolute; inset: 0; pointer-events: none; }
+.left .spine { background: linear-gradient(to left, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.06) 3%, transparent 9%); }
+.right .spine { background: linear-gradient(to right, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.06) 3%, transparent 9%); }
+.single .spine { background: none; }
+
+.leaf { position: absolute; top: 0; width: var(--pw); height: var(--ph); transform-style: preserve-3d; z-index: 1; pointer-events: none; }
+.fromRight { left: var(--pw); transform-origin: left center; }
+.fromLeft { left: 0; transform-origin: right center; }
+.face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: #f6f1e7; box-shadow: 0 0 16px rgb(0 0 0 / 0.3); }
+.back { transform: rotateY(180deg); }
+.shade { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to right, rgb(0 0 0 / 0.5), transparent 70%); }
+.fromLeft .front .shade, .fromRight .back .shade { background: linear-gradient(to left, rgb(0 0 0 / 0.5), transparent 70%); }
