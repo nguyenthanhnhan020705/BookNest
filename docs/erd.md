@@ -15,6 +15,8 @@ erDiagram
   user ||--o{ topics : "sở hữu"
   user ||--o{ tags : "sở hữu"
   books ||--o| book_covers : "xóa theo sách"
+  books ||--o{ book_files : "xóa theo sách"
+  book_files ||--o{ book_file_chunks : "xóa theo file"
   books ||--o{ reading_sessions : "xóa theo sách"
   books |o--o{ reading_journals : "giữ lại, book_id = null"
   books |o--o{ knowledge_notes : "giữ lại, book_id = null"
@@ -39,6 +41,15 @@ erDiagram
     int pages_read
     date started_on
     date finished_on
+  }
+  book_files {
+    uuid id PK
+    uuid book_id FK
+    text name
+    int size
+    int page_count
+    int last_page
+    timestamp completed_at
   }
   reading_sessions {
     uuid id PK

@@ -5,6 +5,7 @@ Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi t
 ## Tính năng
 
 - Thư viện sách, ảnh bìa, năm trạng thái đọc, tìm kiếm, lọc và sắp xếp
+- Tải PDF lên cho từng cuốn sách và đọc ngay trong app với hiệu ứng lật trang, nhớ trang đang đọc
 - Phiên đọc theo khoảng trang, tự loại phần đọc trùng
 - Sáu loại mục tiêu đọc theo ngày, tuần, tháng, năm
 - Nhật ký đọc và ghi chú Markdown, có bản nháp tự lưu trên trình duyệt
@@ -15,11 +16,11 @@ Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi t
 
 ## Công nghệ
 
-Next.js (App Router), TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL, Better Auth, Zod, Recharts, Vitest, Playwright.
+Next.js (App Router), TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL, Better Auth, Zod, Recharts, pdf.js, Vitest, Playwright.
 
 ## Chạy trên máy
 
-Cần Node.js 22 trở lên.
+Cần Node.js 22.13 trở lên.
 
 ```bash
 npm install

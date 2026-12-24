@@ -4,7 +4,7 @@
 Trình duyệt
   ├─ Trang (server component)  ──► features/<x>/service.ts ──► Drizzle ──► PostgreSQL
   ├─ Form ──► server action ──► runAction (lấy userId từ session) ──► service
-  └─ /api/auth, /api/covers, /api/export
+  └─ /api/auth, /api/covers, /api/book-files, /api/export
 ```
 
 | Thư mục | Trách nhiệm |
@@ -24,6 +24,14 @@ Trình duyệt
 
 Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. Nếu sau này cho client truy cập thẳng database thì phải bổ sung RLS.
 
+## Đọc PDF
+
+- File được cắt thành các phần 2 MB. Trình duyệt gửi từng phần, server chỉ thay file cũ khi file mới đã đủ và đúng là PDF, nên tải lên bị ngắt không làm mất file đang có.
+- Khi đọc, pdf.js chỉ lấy những phần cần cho trang đang xem. Mỗi file có id riêng và không đổi nội dung, nên trình duyệt được giữ lại các phần đã tải.
+- `scripts/copy-pdf-assets.mjs` chép worker, font và bộ giải mã ảnh của pdf.js vào `public/pdfjs` trước `dev` và `build`. Dùng bản `legacy` để chạy được trên trình duyệt cũ hơn.
+- `flip-engine.ts` vẽ trang và chạy hiệu ứng lật; React chỉ quản lý thanh công cụ.
+- `book_files.last_page` chỉ để đọc tiếp. Tiến độ vẫn chỉ đến từ phiên đọc.
+
 ## Quy tắc tính toán
 
 - **Trang đã đọc:** hợp các khoảng trang của từng sách. Đọc 1–10 rồi 5–15 là 15 trang. Giá trị lưu ở `books.pages_read`, được tính lại trong cùng transaction với phiên đọc, có khóa dòng sách.
@@ -41,10 +49,12 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 | PGlite khi phát triển và test | Cùng SQL với PostgreSQL mà không phải cài đặt |
 | Better Auth | Tài khoản nằm trong database của dự án, không phụ thuộc nhà cung cấp |
 | Ảnh bìa trong database | Ảnh được nén nhỏ, dùng chung phân quyền và sao lưu; không cần thêm dịch vụ lưu trữ |
+| PDF trong database, chia phần | Chạy được ngay, mở được trên mọi máy, nằm dưới giới hạn mỗi request của Vercel; đổi lại database lớn dần |
 | Cột `search_text` + `LIKE` | Tìm tiếng Việt không dấu, không cần extension |
 
 ## Giới hạn đã biết
 
 - `LIKE '%từ%'` quét dữ liệu của một người dùng. Đủ nhanh cho kho cá nhân; nếu một tài khoản có hàng chục nghìn ghi chú thì nên thêm `pg_trgm`.
 - Tìm kiếm khớp chuỗi con, không xếp hạng theo mức độ liên quan.
+- PDF tối đa 50 MB mỗi file; chưa có giới hạn tổng cho mỗi tài khoản. Nếu dữ liệu lớn, nên chuyển sang dịch vụ lưu file.
 - Email chưa được xác minh khi đăng ký.

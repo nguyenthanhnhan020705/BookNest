@@ -20,6 +20,7 @@ E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nh
 | Tài khoản và xác thực | Completed |
 | Tổng quan và thống kê | Completed |
 | Thư viện sách | Completed |
+| Đọc PDF kiểu lật trang | Completed |
 | Theo dõi tiến độ đọc | Completed |
 | Mục tiêu đọc | Completed |
 | Nhật ký đọc | Completed |
@@ -39,6 +40,7 @@ E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nh
 - Trạng thái lỗi của trang (`error.tsx`) và khung loading chưa có test tự động.
 - Chỉ kiểm tra trên Edge (Chromium); chưa chạy trên Firefox và Safari.
 - Trang của bản ghi không tồn tại hiện đúng thông báo nhưng trả mã HTTP 200, vì khung loading đã được gửi trước.
+- Trình đọc PDF chưa thử với file scan thật và màn hình cảm ứng thật.
 - Sửa cùng một nội dung ở hai nơi: lần lưu sau cùng được giữ. App chỉ cảnh báo khi bản nháp cũ hơn bản đã lưu.
 - Lịch sử mục tiêu so với mức mục tiêu hiện tại và tính cả thời gian tạm dừng.
 - Email chưa được xác minh khi đăng ký.

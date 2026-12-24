@@ -1,6 +1,6 @@
 # Hướng dẫn triển khai
 
-Ví dụ dùng Vercel và Neon. Mọi nơi chạy được Node.js 22+ và PostgreSQL 15+ đều dùng được. Hãy tự kiểm tra hạn mức miễn phí hiện tại của từng dịch vụ trước khi chọn.
+Ví dụ dùng Vercel và Neon. Mọi nơi chạy được Node.js 22.13+ và PostgreSQL 15+ đều dùng được. Hãy tự kiểm tra hạn mức miễn phí hiện tại của từng dịch vụ trước khi chọn.
 
 ## 1. Database
 
@@ -41,10 +41,13 @@ Nếu dùng Supabase, hãy tắt Data API hoặc không cấp quyền schema `pu
 - [ ] Đăng ký, đăng xuất, đăng nhập lại
 - [ ] Quên mật khẩu: nhận được email, đổi được mật khẩu
 - [ ] Thêm sách có ảnh bìa, thêm phiên đọc, tải lại trang vẫn còn
+- [ ] Tải một file PDF lên, lật vài trang, tải lại vẫn đúng trang
 - [ ] Tạo hai ghi chú, liên kết, tìm không dấu
 - [ ] Tài khoản thứ hai không thấy dữ liệu của tài khoản đầu
 - [ ] Tải gói sao lưu JSON
 
 ## Phiên bản mới và sao lưu
 
-Chạy migration trước, deploy sau. Bật sao lưu tự động của nhà cung cấp database, hoặc dùng `pg_dump` định kỳ. Gói sao lưu trong phần Cài đặt không chứa ảnh bìa và chưa có chức năng nhập lại.
+Chạy migration trước, deploy sau. Bật sao lưu tự động của nhà cung cấp database, hoặc dùng `pg_dump` định kỳ. Gói sao lưu trong phần Cài đặt không chứa ảnh bìa, file PDF và chưa có chức năng nhập lại.
+
+File PDF nằm trong database, tối đa 50 MB mỗi file và chưa có giới hạn tổng. Hãy theo dõi dung lượng database, nhất là khi dùng gói miễn phí.
