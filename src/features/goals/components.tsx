@@ -126,7 +126,7 @@ export function GoalActions({ id, status, expired, values }: {
       )}
       <ConfirmDialog
         trigger={(open) => (
-          <Button size="sm" variant="ghost" className="text-danger" onClick={open}><Trash2 aria-hidden className="size-4" />Xóa</Button>
+          <Button size="sm" variant="ghost" className="text-danger!" onClick={open}><Trash2 aria-hidden className="size-4" />Xóa</Button>
         )}
         title="Xóa mục tiêu?" successMessage="Đã xóa mục tiêu"
         description={`“${name}” và lịch sử đạt mục tiêu sẽ bị xóa. Sách và phiên đọc không bị ảnh hưởng.`}

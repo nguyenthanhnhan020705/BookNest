@@ -9,8 +9,13 @@ export function parsePage(value: string | string[] | undefined): number {
   return Number.isInteger(page) && page > 0 && page < 100_000 ? page : 1;
 }
 
+const pageCountOf = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+/** The last page when `page` lies beyond it, for example after its only item was deleted. */
+export const pageBefore = (page: number, total: number) => (page > pageCountOf(total) ? pageCountOf(total) : null);
+
 export function toPaged<T>(items: T[], total: number, page: number): Paged<T> {
-  return { items, total, page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  return { items, total, page, pageCount: pageCountOf(total) };
 }
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;

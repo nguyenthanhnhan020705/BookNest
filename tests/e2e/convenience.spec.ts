@@ -161,3 +161,39 @@ test("điện thoại: chuyển mục bằng một chạm ở thanh dưới", as
   await expect(page).toHaveURL(/\/library$/);
   await expect(tabs.getByRole("link", { name: "Thư viện" })).toHaveAttribute("aria-current", "page");
 });
+
+test("Đọc tiếp ưu tiên sách có PDF dù nhiều sách giấy mới hơn", async ({ account: { page } }) => {
+  const markReading = async () => {
+    await page.getByLabel("Trạng thái đọc").selectOption("reading");
+    await expect(page.getByText("Đã đổi trạng thái").first()).toBeVisible();
+  };
+  const url = await addBookWithPdf(page);
+  await markReading();
+  for (const title of ["Giấy một", "Giấy hai", "Giấy ba", "Giấy bốn"]) {
+    await addBook(page, title);
+    await markReading();
+  }
+  await page.goto("/dashboard");
+  await expect(page.getByRole("link", { name: "Bắt đầu đọc" })).toHaveAttribute("href", `${new URL(url).pathname}/read`);
+});
+
+test("gõ được ngày bằng bàn phím ở bộ lọc lịch sử đọc", async ({ account: { page } }) => {
+  await addBook(page, "Sách lọc ngày");
+  await page.getByRole("button", { name: "Ghi phiên đọc" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Đến trang").fill("5");
+  await dialog.getByRole("button", { name: "Lưu phiên đọc" }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/reading");
+  for (const [label, name] of [["Từ ngày", "from"], ["Đến ngày", "to"]] as const) {
+    const input = page.getByLabel(label);
+    // Day and month are the same number, so the order the browser shows them in does not matter.
+    await input.click({ position: { x: 16, y: 20 } });
+    await page.keyboard.type("01012026", { delay: 60 });
+    await expect(input).toHaveValue("2026-01-01");
+    await expect(page).toHaveURL(new RegExp(`${name}=2026-01-01`));
+  }
+  await expect(page.getByText("Không có phiên đọc phù hợp")).toBeVisible();
+  await page.getByRole("button", { name: "Xóa bộ lọc" }).click();
+  await expect(page.getByLabel("Từ ngày")).toHaveValue("");
+});

@@ -6,8 +6,8 @@ Chạy ngày 25/12/2026 trên Windows 11, Node.js 26.15, Microsoft Edge.
 
 | Kiểm tra | PGlite | PostgreSQL 17 |
 |---|---|---|
-| Unit và integration (Vitest) | 165/165 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
-| End-to-end (Playwright) | 74/74 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
+| Unit và integration (Vitest) | 166/166 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
+| End-to-end (Playwright) | 76/76 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
 
 ESLint, TypeScript và `next build` đều không lỗi.
 
@@ -47,6 +47,7 @@ E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nh
 - Đồng hồ đọc: mở cùng một sách ở hai cửa sổ cạnh nhau thì thời gian bị đếm hai lần; thay file PDF khi còn thời gian chưa lưu thì mất phần đó; ngày lấy theo đồng hồ của thiết bị.
 - Sửa cùng một nội dung ở hai nơi: lần lưu sau cùng được giữ. App chỉ cảnh báo khi bản nháp cũ hơn bản đã lưu.
 - Thông báo trình duyệt mới thử bằng bản giả lập, chưa thử với thông báo thật của hệ điều hành.
+- Đổi múi giờ làm “hôm nay” sang ngày khác thì lời nhắc đọc có thể lệch trong một ngày.
 - Lịch sử mục tiêu so với mức mục tiêu hiện tại và tính cả thời gian tạm dừng.
 - Email chưa được xác minh khi đăng ký.
 - `npm audit --omit=dev` báo 4 mục mức trung bình trong chuỗi phụ thuộc của `drizzle-kit`. Lỗi chỉ ảnh hưởng dev server của esbuild, công cụ này không chạy trong ứng dụng.

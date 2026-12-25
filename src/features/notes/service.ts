@@ -5,7 +5,7 @@ import { syncTags, syncTopics } from "@/features/taxonomy/service";
 import { NotFoundError } from "@/lib/errors";
 import { NOTE_TYPE_LABELS, SOURCE_TYPE_LABELS, type NoteType, type SourceType } from "@/lib/labels";
 import { assertOwned } from "@/lib/owned";
-import { PAGE_SIZE, toPaged, type Paged } from "@/lib/paging";
+import { PAGE_SIZE, pageBefore, toPaged, type Paged } from "@/lib/paging";
 import { buildSearchText, excerpt, matchesSearch } from "@/lib/text";
 import { isUuid } from "@/lib/validation";
 import { noteSchema, type NoteInput } from "./schema";
@@ -127,6 +127,8 @@ export async function listNotes(userId: string, filters: NoteFilters = {}): Prom
       .limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(knowledgeNotes).where(where),
   ]);
+  const last = pageBefore(page, totals?.total ?? 0);
+  if (last) return listNotes(userId, { ...filters, page: last });
   const items = rows.map(({ start, ...row }) => ({ ...row, excerpt: excerpt(start) }));
   return toPaged(items, totals?.total ?? 0, page);
 }

@@ -104,6 +104,19 @@ describe("reading sessions", () => {
     expect(await getLastPages(userId, [a, b])).toEqual(new Map([[a, 12], [b, 5]]));
   });
 
+  it("shows the last page when the asked page no longer exists", async () => {
+    const userId = await createUser();
+    const id = await book(userId);
+    for (let page = 1; page <= 25; page++) await read(userId, id, page, page);
+    const second = await listSessions(userId, { page: 2 });
+    expect(second).toMatchObject({ page: 2, pageCount: 2 });
+    await deleteSession(userId, second.items[0]!.id);
+    const left = await listSessions(userId, { page: 2 });
+    expect(left).toMatchObject({ page: 1, pageCount: 1, total: 24 });
+    expect(left.items).toHaveLength(24);
+    expect(await listSessions(userId, { page: 5, from: "2027-01-01" })).toMatchObject({ page: 1, total: 0, items: [] });
+  });
+
   it("isolates accounts", async () => {
     const [a, b] = [await createUser(), await createUser()];
     const [mine, theirs] = [await book(a), await book(b)];

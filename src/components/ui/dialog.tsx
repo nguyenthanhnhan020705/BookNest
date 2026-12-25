@@ -25,7 +25,12 @@ export function Dialog({ open, onClose, title, children }: {
   return (
     <dialog
       ref={ref} aria-labelledby={titleId}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onCancel={(event) => {
+        // React also passes on the Escape of a dialog opened inside this one.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onClose();
+      }}
       className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-5 text-ink shadow-xl"
     >
       {open && (

@@ -4,7 +4,7 @@ import { books, readingSessions } from "@/db/schema";
 import { lockBook, type Book } from "@/features/books/service";
 import { NotFoundError, UserError } from "@/lib/errors";
 import { countUnionPages } from "@/lib/intervals";
-import { PAGE_SIZE, toPaged, type Paged } from "@/lib/paging";
+import { PAGE_SIZE, pageBefore, toPaged, type Paged } from "@/lib/paging";
 import { sessionSchema } from "./schema";
 
 export type Session = typeof readingSessions.$inferSelect;
@@ -29,6 +29,8 @@ export async function listSessions(
       .limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
     db.select({ value: count() }).from(readingSessions).where(where),
   ]);
+  const last = pageBefore(page, total?.value ?? 0);
+  if (last) return listSessions(userId, { ...filters, page: last });
   return toPaged(rows.map((row) => ({ ...row.session, bookTitle: row.bookTitle })), total?.value ?? 0, page);
 }
 

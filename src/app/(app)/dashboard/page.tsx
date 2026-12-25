@@ -16,6 +16,9 @@ import { getSettings, getToday, requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
+/** Books listed below the one to continue. */
+const OTHER_BOOKS = 3;
+
 const number = new Intl.NumberFormat("vi-VN");
 
 /** One quiet strip: the numbers are for looking back, so they stay below what to do next. */
@@ -83,7 +86,7 @@ export default async function DashboardPage() {
   const files = await listBookFiles(user.id, data.currentBooks.map((book) => book.id));
   // A book that can be opened right away comes before one that still needs its PDF.
   const current = data.currentBooks.find((book) => files.has(book.id)) ?? data.currentBooks[0];
-  const others = data.currentBooks.filter((book) => book !== current);
+  const others = data.currentBooks.filter((book) => book !== current).slice(0, OTHER_BOOKS);
 
   if (data.isEmpty) {
     return (

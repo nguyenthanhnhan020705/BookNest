@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Button } from "./button";
 import { Input, Select } from "./form";
 
@@ -12,6 +12,26 @@ export type FilterSelect = {
   all?: string; defaultValue?: string;
 };
 export type FilterDate = { name: string; label: string };
+
+/** Waits for the whole year: typing 2026 passes through the years 2, 20 and 202. */
+function DateInput({ value, onPick }: { value: string; onPick: (value: string) => void }) {
+  const [typed, setTyped] = useState(value);
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setTyped(value);
+  }
+  return (
+    <Input
+      type="date" value={typed} onBlur={() => { if (typed && typed < "1000") setTyped(value); }}
+      onChange={(event) => {
+        const next = event.target.value;
+        setTyped(next);
+        if (!next || next >= "1000") onPick(next);
+      }}
+    />
+  );
+}
 
 /** Filters live in the query string, so they survive reloads and can be bookmarked. */
 export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
@@ -57,7 +77,7 @@ export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
       )}
       {selects.map((select) => (
         <label key={select.name} className="min-w-36 flex-1 space-y-1 text-xs text-muted sm:max-w-52">
-          <span>{select.label}</span>
+          <span className="block">{select.label}</span>
           <Select
             value={params.get(select.name) ?? select.defaultValue ?? ""} options={select.options}
             placeholder={select.all} onChange={(event) => apply({ [select.name]: event.target.value })}
@@ -66,8 +86,8 @@ export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
       ))}
       {dates.map((date) => (
         <label key={date.name} className="min-w-36 flex-1 space-y-1 text-xs text-muted sm:max-w-44">
-          <span>{date.label}</span>
-          <Input type="date" value={params.get(date.name) ?? ""} onChange={(event) => apply({ [date.name]: event.target.value })} />
+          <span className="block">{date.label}</span>
+          <DateInput value={params.get(date.name) ?? ""} onPick={(value) => apply({ [date.name]: value })} />
         </label>
       ))}
       {active && (

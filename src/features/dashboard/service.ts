@@ -99,7 +99,7 @@ export async function getDashboard(userId: string, today: string) {
       days: new Set(sessions.map((s) => s.readOn)).size,
     },
     knowledge: { notes: totalNotes, highlights: totalHighlights, marked: marked?.total ?? 0 },
-    currentBooks: withStatus("reading").slice(0, 4),
+    currentBooks: withStatus("reading"),
     recentNotes,
     goals: goals.filter((goal) => goal.status === "active" && (!goal.endsOn || goal.endsOn >= today)),
     pagesByDay: series(lastDays(today), pagesOnDay),

@@ -6,7 +6,7 @@ import {
 import { syncTopics } from "@/features/taxonomy/service";
 import { NotFoundError, UserError } from "@/lib/errors";
 import type { BookStatus } from "@/lib/labels";
-import { PAGE_SIZE, toPaged, type Paged } from "@/lib/paging";
+import { PAGE_SIZE, pageBefore, toPaged, type Paged } from "@/lib/paging";
 import { buildSearchText, cleanName, matchesSearch } from "@/lib/text";
 import { bookSchema, ratingSchema, statusSchema, type BookSort } from "./schema";
 
@@ -49,6 +49,8 @@ export async function listBooks(userId: string, filters: BookFilters = {}): Prom
       .limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
     db.select({ value: count() }).from(books).where(where),
   ]);
+  const last = pageBefore(page, total?.value ?? 0);
+  if (last) return listBooks(userId, { ...filters, page: last });
   return toPaged(items, total?.value ?? 0, page);
 }
 

@@ -173,7 +173,15 @@ test("bỏ thời gian đã đo", async ({ account: { page } }) => {
   await page.getByRole("button", { name: "Bỏ thời gian này" }).click();
   const question = page.getByRole("dialog", { name: "Bỏ 2 phút vừa đọc?" });
   await question.getByRole("button", { name: "Hủy" }).click();
-  await expect(page.getByRole("dialog", { name: "Ghi phiên đọc" })).toBeVisible();
+  const form = page.getByRole("dialog", { name: "Ghi phiên đọc" });
+  await expect(form).toBeVisible();
+  // Escape closes the question only, and keeps what was typed.
+  await form.getByLabel("Đến trang").fill("5");
+  await page.getByRole("button", { name: "Bỏ thời gian này" }).click();
+  await expect(question).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(question).toBeHidden();
+  await expect(form.getByLabel("Đến trang")).toHaveValue("5");
   await page.getByRole("button", { name: "Bỏ thời gian này" }).click();
   await question.getByRole("button", { name: "Bỏ thời gian" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

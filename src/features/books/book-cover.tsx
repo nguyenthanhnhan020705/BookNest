@@ -19,7 +19,7 @@ export function BookCover({ book, className, compact }: {
     <div aria-hidden className={cn("book", className)}>
     <span className="book-pages" />
     <div
-      className="book-board relative aspect-[2/3] w-full overflow-hidden rounded-l-xs rounded-r-md bg-sunken shadow-[0_1px_2px_rgb(0_0_0/0.25),0_8px_20px_-6px_rgb(0_0_0/0.35)]"
+      className="book-board @container relative aspect-[2/3] w-full overflow-hidden rounded-l-xs rounded-r-md bg-sunken shadow-[0_1px_2px_rgb(0_0_0/0.25),0_8px_20px_-6px_rgb(0_0_0/0.35)]"
     >
       {book.coverUpdatedAt ? (
         // The optimizer cannot send the session cookie; covers are already resized when uploaded.
@@ -32,7 +32,10 @@ export function BookCover({ book, className, compact }: {
         <div className="size-full" style={{ background: clothOf(book.title) }} />
       ) : (
         <div className="flex size-full flex-col justify-between p-[12%] pl-[16%] text-center font-serif text-[#fbf4e4]" style={{ background: clothOf(book.title) }}>
-          <span className="line-clamp-5 border-y border-current/40 py-[8%] text-base font-semibold leading-snug [overflow-wrap:anywhere]">{book.title}</span>
+          {/* The padding is outside the clamped text: a clamped line would show in it. */}
+          <span className="border-y border-current/40 py-[8%]">
+            <span className="line-clamp-3 text-xs font-semibold leading-snug [overflow-wrap:anywhere] @[9rem]:line-clamp-5 @[9rem]:text-base @[9rem]:leading-snug">{book.title}</span>
+          </span>
           <span className="line-clamp-2 text-xs [overflow-wrap:anywhere]">{book.author}</span>
         </div>
       )}
