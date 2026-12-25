@@ -37,8 +37,8 @@ function useClock(timezone: string): string | null {
 
 const useMark = (key: string) => useSyncExternalStore(subscribeMarks, () => readMark(key), () => null);
 
-export function ReadingReminder({ userId, timezone, schedule, readDates }: {
-  userId: string; timezone: string; schedule: Schedule; readDates: string[];
+export function ReadingReminder({ userId, timezone, readHref, schedule, readDates }: {
+  userId: string; timezone: string; /** Where "Đọc sách" goes. */ readHref: string; schedule: Schedule; readDates: string[];
 }) {
   const router = useRouter();
   const clock = useClock(timezone);
@@ -94,7 +94,7 @@ export function ReadingReminder({ userId, timezone, schedule, readDates }: {
             <p className="text-sm">{text.body}</p>
           </div>
           <div className="flex gap-2">
-            <ButtonLink href="/reading" size="sm">Đọc sách</ButtonLink>
+            <ButtonLink href={readHref} size="sm">Đọc sách</ButtonLink>
             <Button size="sm" variant="ghost" aria-label="Ẩn nhắc nhở" onClick={hide}><X aria-hidden className="size-4" />Ẩn</Button>
           </div>
         </div>

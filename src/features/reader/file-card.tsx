@@ -1,35 +1,19 @@
 "use client";
 
 import { BookOpen, FileUp, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Card, ProgressBar } from "@/components/ui/display";
 import { FormError } from "@/components/ui/form";
-import { useToast } from "@/components/ui/toast";
 import { deleteBookFile } from "./actions";
 import type { BookFile } from "./service";
-import { readPdf, sendPdf, uploadMessage } from "./upload";
+import { usePdfUpload } from "./use-pdf-upload";
 
 export function FileCard({ bookId, file }: { bookId: string; file: BookFile | null }) {
-  const [percent, setPercent] = useState<number | null>(null);
-  const [error, setError] = useState<string>();
+  const { upload, percent, error } = usePdfUpload(bookId, file ? "Đã thay file PDF" : "Đã tải PDF lên", file?.id);
   const input = useRef<HTMLInputElement>(null);
-  const toast = useToast();
   const uploading = percent !== null;
-
-  async function upload(picked: File) {
-    setError(undefined);
-    setPercent(0);
-    try {
-      await sendPdf(bookId, await readPdf(picked), setPercent);
-      toast(file ? "Đã thay file PDF" : "Đã tải PDF lên");
-    } catch (failure) {
-      setError(uploadMessage(failure));
-    } finally {
-      setPercent(null);
-    }
-  }
 
   return (
     <Card className="space-y-4">

@@ -53,7 +53,7 @@ export function ScheduleCard({ schedule }: { schedule: Schedule | null }) {
   const { submit, pending, error, fieldErrors } = useSubmit(scheduleSchema, saveScheduleAction, { success: "Đã lưu lịch đọc" });
 
   return (
-    <Card aria-labelledby={titleId} className="mb-8 space-y-4">
+    <Card aria-labelledby={titleId} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={titleId} className="flex items-center gap-2 text-xl font-semibold">
           <CalendarClock aria-hidden className="size-5 text-accent" />Lịch đọc
@@ -67,7 +67,7 @@ export function ScheduleCard({ schedule }: { schedule: Schedule | null }) {
           ? "BookNest nhắc bạn khi đến giờ đọc, và nhắc lại vào hôm sau nếu bạn lỡ một buổi."
           : "Bạn chưa đặt lịch đọc. Chọn giờ và ngày phù hợp rồi lưu để được nhắc khi đến giờ, và nhắc lại vào hôm sau nếu lỡ một buổi."}
       </p>
-      <form noValidate className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(values); }}>
+      <form noValidate className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(values, event.currentTarget); }}>
         <label className="flex min-h-11 w-fit items-center gap-3 text-sm font-medium">
           <input
             type="checkbox" className="size-5 shrink-0 accent-accent" checked={values.enabled}

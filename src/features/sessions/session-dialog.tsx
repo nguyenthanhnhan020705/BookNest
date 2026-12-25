@@ -24,13 +24,16 @@ type FormProps = {
   books?: BookOption[];
   /** Values measured by the reader for a new session. */
   draft?: SessionDraft;
+  /** Text of the note kept while the form is closed and opened again. */
+  note?: string;
+  onNoteChange?: (note: string) => void;
   /** Offers to throw the measured time away. */
   onDiscard?: () => void;
   /** Must be stable. */
   onPendingChange?: (pending: boolean) => void;
 };
 
-export function SessionForm({ today, session, book, books, draft, onDiscard, onPendingChange, onSaved }: FormProps & { onSaved: () => void }) {
+export function SessionForm({ today, session, book, books, draft, note, onNoteChange, onDiscard, onPendingChange, onSaved }: FormProps & { onSaved: () => void }) {
   const toast = useToast();
   const [bookId, setBookId] = useState(session?.bookId ?? book?.id ?? "");
   const totalPages = books?.find((b) => b.id === bookId)?.totalPages ?? (book?.id === bookId ? book.totalPages : null);
@@ -54,7 +57,7 @@ export function SessionForm({ today, session, book, books, draft, onDiscard, onP
       noValidate className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        void submit({ ...Object.fromEntries(new FormData(event.currentTarget)), bookId });
+        void submit({ ...Object.fromEntries(new FormData(event.currentTarget)), bookId }, event.currentTarget);
       }}
     >
       {books && <BookSelect books={books} value={bookId} onChange={setBookId} required label="Sách" error={fieldErrors.bookId} />}
@@ -67,7 +70,7 @@ export function SessionForm({ today, session, book, books, draft, onDiscard, onP
         </Field>
         <Field label="Đến trang" required error={fieldErrors.endPage} hint={totalPages ? `Sách có ${totalPages} trang` : undefined}>
           {(props) => (
-            <Input {...props} type="number" inputMode="numeric" min={1} max={totalPages ?? undefined} name="endPage" defaultValue={session?.endPage ?? draft?.endPage} />
+            <Input {...props} data-autofocus={(!session && !draft) || undefined} type="number" inputMode="numeric" min={1} max={totalPages ?? undefined} name="endPage" defaultValue={session?.endPage ?? draft?.endPage} />
           )}
         </Field>
       </div>
@@ -75,11 +78,18 @@ export function SessionForm({ today, session, book, books, draft, onDiscard, onP
         {(props) => <Input {...props} type="number" inputMode="numeric" min={1} max={1440} name="minutes" defaultValue={session?.minutes ?? draft?.minutes ?? ""} />}
       </Field>
       <Field label="Ghi chú ngắn" error={fieldErrors.note}>
-        {(props) => <Textarea {...props} rows={2} name="note" defaultValue={session?.note ?? ""} />}
+        {(props) => <Textarea {...props} rows={2} name="note" defaultValue={session?.note ?? note ?? ""} onChange={(event) => onNoteChange?.(event.target.value)} />}
       </Field>
       <FormError>{error}</FormError>
       <Button type="submit" className="w-full" pending={pending}>{pending ? "Đang lưu…" : "Lưu phiên đọc"}</Button>
-      {onDiscard && <Button variant="ghost" className="w-full" disabled={pending} onClick={onDiscard}>Bỏ thời gian này</Button>}
+      {onDiscard && (draft?.minutes ? (
+        <ConfirmDialog
+          trigger={(open) => <Button variant="ghost" className="w-full" disabled={pending} onClick={open}>Bỏ thời gian này</Button>}
+          title={`Bỏ ${draft.minutes} phút vừa đọc?`} confirmLabel="Bỏ thời gian" successMessage="Đã bỏ thời gian đọc"
+          description="Đồng hồ trở về 0 và thời gian này không được tính vào tiến độ hay mục tiêu."
+          onConfirm={async () => ({ ok: true, data: null })} onDone={onDiscard}
+        />
+      ) : <Button variant="ghost" className="w-full" disabled={pending} onClick={onDiscard}>Bỏ thời gian này</Button>)}
     </form>
   );
 }

@@ -94,7 +94,6 @@ export default async function GoalsPage() {
         title="Mục tiêu đọc" description="Tiến độ được tính từ sách và phiên đọc bạn đã ghi."
         actions={<NewGoalButton initial={initial} today={today} />}
       />
-      <ScheduleCard schedule={schedule} />
       {goals.length === 0 && (
         <EmptyState
           icon={Target} title="Bạn chưa đặt mục tiêu nào"
@@ -112,6 +111,7 @@ export default async function GoalsPage() {
           </section>
         ))}
       </div>
+      <div className="mt-8"><ScheduleCard schedule={schedule} /></div>
     </>
   );
 }

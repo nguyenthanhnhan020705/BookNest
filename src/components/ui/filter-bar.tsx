@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useRef, useTransition } from "react";
 import { Button } from "./button";
 import { Input, Select } from "./form";
 
@@ -21,11 +21,14 @@ export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, startTransition] = useTransition();
+  const search = useRef<HTMLInputElement>(null);
 
   function apply(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
     next.delete("page");
-    for (const [name, value] of Object.entries(changes)) {
+    // Words typed but not sent yet count too: the box must always match the results below it.
+    const typed = search.current && { q: search.current.value.trim() };
+    for (const [name, value] of Object.entries({ ...typed, ...changes })) {
       if (value) next.set(name, value);
       else next.delete(name);
     }
@@ -42,11 +45,11 @@ export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
           role="search" className="flex min-w-0 flex-1 basis-64 gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            apply({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
+            apply({});
           }}
         >
           <Input
-            key={params.get("q") ?? ""} type="search" name="q" aria-label={searchPlaceholder}
+            ref={search} key={params.get("q") ?? ""} type="search" name="q" aria-label={searchPlaceholder}
             placeholder={searchPlaceholder} defaultValue={params.get("q") ?? ""}
           />
           <Button type="submit" variant="secondary" aria-label="Tìm"><Search aria-hidden className="size-4" /></Button>
@@ -68,7 +71,10 @@ export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
         </label>
       ))}
       {active && (
-        <Button variant="ghost" onClick={() => apply(Object.fromEntries(names.map((name) => [name, ""])))}>Xóa bộ lọc</Button>
+        <Button variant="ghost" onClick={() => {
+          if (search.current) search.current.value = "";
+          apply(Object.fromEntries(names.map((name) => [name, ""])));
+        }}>Xóa bộ lọc</Button>
       )}
     </div>
   );

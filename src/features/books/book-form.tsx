@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { useSubmit } from "@/components/ui/use-submit";
 import { BOOK_STATUS_LABELS, toOptions, type BookStatus } from "@/lib/labels";
 import { removeCover, updateBook, uploadCover } from "./actions";
@@ -25,6 +26,7 @@ export function BookForm({ book, genres, today }: {
   const [hasNewCover, setHasNewCover] = useState(false);
   const [coverError, setCoverError] = useState<string>();
   const [dropCover, setDropCover] = useState(false);
+  const ready = useHydrated();
 
   /** The book itself is already saved here, so a cover problem is reported without losing the form. */
   async function saveCover(id: string) {
@@ -53,7 +55,7 @@ export function BookForm({ book, genres, today }: {
       if (result.ok) await saveCover(result.data.id);
       return result;
     },
-    { success: "Đã lưu thay đổi", onSuccess: ({ id }) => router.push(`/library/${id}`) },
+    { success: "Đã lưu thay đổi", leaves: true, onSuccess: ({ id }) => router.replace(`/library/${id}`) },
   );
 
   /** Reads the input itself: a file picked before the page became interactive fires no change event. */
@@ -72,7 +74,7 @@ export function BookForm({ book, genres, today }: {
       onSubmit={(event) => {
         event.preventDefault();
         if (!checkCover()) return;
-        void submit(Object.fromEntries(new FormData(event.currentTarget)));
+        void submit(Object.fromEntries(new FormData(event.currentTarget)), event.currentTarget);
       }}
     >
       <Field label="Tên sách" required error={fieldErrors.title}>
@@ -140,7 +142,7 @@ export function BookForm({ book, genres, today }: {
       )}
       <FormError>{error}</FormError>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" pending={pending}>{pending ? "Đang lưu…" : "Lưu thay đổi"}</Button>
+        <Button type="submit" disabled={!ready} pending={pending}>{pending ? "Đang lưu…" : "Lưu thay đổi"}</Button>
         <ButtonLink variant="secondary" href={`/library/${book.id}`}>Hủy</ButtonLink>
       </div>
     </form>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { todayIn } from "@/lib/dates";
-import { addTick, parseReading, takeOut, type Reading } from "./timer";
+import { addTick, EMPTY, parseReading, takeOut, type Reading } from "./timer";
 
 const KEY = "booknest:reader:time:";
 const CHANGED = "booknest:reader:time";
@@ -30,6 +30,14 @@ function write(fileId: string, reading: Reading) {
     memory.set(fileId, raw);
   }
   window.dispatchEvent(new Event(CHANGED));
+}
+
+/** Reading time that is not saved yet follows the book when its file is replaced. */
+export function moveReadingTime(fromFileId: string, toFileId: string) {
+  const reading = parseReading(readRaw(fromFileId));
+  if (reading.ms === 0) return;
+  write(toFileId, reading);
+  write(fromFileId, EMPTY);
 }
 
 function subscribe(onChange: () => void) {

@@ -92,7 +92,7 @@ test("lật bằng nút, phím, ô trang và đọc tiếp đúng chỗ", async 
   await expect(page).toHaveURL(bookUrl);
   await expect(page.getByText("đang ở trang 2")).toBeVisible();
   await expect(page.getByText("Đã ghi nhận 0/200 trang")).toBeVisible();
-  await expect(page.getByLabel("Trạng thái đọc")).toHaveValue("want_to_read");
+  await expect(page.getByLabel("Trạng thái đọc")).toHaveValue("reading");
   expect(errors).toEqual([]);
 });
 
@@ -279,10 +279,16 @@ test("thấy nút PDF ở Thư viện và Đang đọc", async ({ account: { pag
   await expect(page.getByText("Đã đổi trạng thái")).toBeVisible();
   for (const list of ["/library?view=grid", "/library?view=list", "/reading"]) {
     await page.goto(list);
-    await page.getByRole("link", { name: "Thêm PDF cho Sách mới" }).click();
-    await expect(page).toHaveURL(url);
+    await expect(page.getByRole("button", { name: "Thêm PDF cho Sách mới" })).toBeVisible();
   }
-  await pick(page, makePdf(portrait(2)));
+  // The file is added right in the list, without opening the book.
+  const file = (buffer: Buffer) => ({ name: "sach.pdf", mimeType: "application/pdf", buffer });
+  await page.getByLabel("Chọn file PDF cho Sách mới").setInputFiles(file(Buffer.from("hỏng")));
+  await expect(page.getByText("Không mở được file PDF này. File có thể bị hỏng.")).toBeVisible();
+  await page.getByLabel("Chọn file PDF cho Sách mới").setInputFiles(file(makePdf(portrait(2))));
+  await expect(page.getByRole("link", { name: "Đọc PDF Sách mới" })).toBeVisible();
+  await expect(page).toHaveURL(/\/reading$/);
+  await page.goto(url);
   await expect(page.getByRole("link", { name: "Đọc sách" })).toBeVisible();
   for (const list of ["/library?view=grid", "/library?view=list", "/reading"]) {
     await page.goto(list);

@@ -6,14 +6,12 @@ Chạy ngày 25/12/2026 trên Windows 11, Node.js 26.15, Microsoft Edge.
 
 | Kiểm tra | PGlite | PostgreSQL 17 |
 |---|---|---|
-| Unit và integration (Vitest) | 159/159 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
-| End-to-end (Playwright) | 63/63 đạt (*) | 17/17 đạt (trước khi có trình đọc PDF) |
-
-(*) Một test trích dẫn hết thời gian chờ khi tải PDF lên lúc máy đang tải nặng; test đạt khi chạy lại hai lần.
+| Unit và integration (Vitest) | 165/165 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
+| End-to-end (Playwright) | 74/74 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
 
 ESLint, TypeScript và `next build` đều không lỗi.
 
-E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nhập sai, đặt lại mật khẩu qua SMTP, đổi mật khẩu; sách, ảnh bìa, phiên đọc chồng lấn, hoàn thành sách; mục tiêu, bản nháp; lịch đọc, nhắc khi đến giờ và khi lỡ buổi, thông báo trình duyệt (bản giả lập); ghi chú, tìm không dấu; cách ly hai tài khoản; xuất dữ liệu; thêm sách kèm PDF, bìa lấy từ trang đầu; tải, thay, xóa và đọc PDF, lật trang, phóng to, trang hỏng, file bị thay hoặc xóa khi đang đọc; đồng hồ đo thời gian đọc, lưu vào mục tiêu rồi về trang sách; bôi đen để lưu trích dẫn khi đang đọc; mọi trang chính ở 360, 820 và 1440 px không tràn ngang và không có lỗi console.
+E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nhập sai, đặt lại mật khẩu qua SMTP, đổi mật khẩu; sách, ảnh bìa, phiên đọc chồng lấn, hoàn thành sách; mục tiêu, bản nháp; lịch đọc, nhắc khi đến giờ và khi lỡ buổi, thông báo trình duyệt (bản giả lập); ghi chú, tìm không dấu; cách ly hai tài khoản; xuất dữ liệu; thêm sách kèm PDF, bìa lấy từ trang đầu; tải, thay, xóa và đọc PDF, lật trang, phóng to, trang hỏng, file bị thay hoặc xóa khi đang đọc; đồng hồ đo thời gian đọc, lưu vào mục tiêu rồi về trang sách; bôi đen để lưu trích dẫn khi đang đọc; đọc tiếp từ Tổng quan, bấm lưu nhiều lần không tạo trùng, thay PDF không mất trang và thời gian đang đọc; mọi trang chính ở 360, 820 và 1440 px không tràn ngang và không có lỗi console.
 
 ## Trạng thái tính năng
 

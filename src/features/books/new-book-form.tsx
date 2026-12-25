@@ -1,6 +1,6 @@
 "use client";
 
-import { FileCheck2, FileUp } from "lucide-react";
+import { FileCheck2, FileUp, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { cn } from "@/components/ui/cn";
 import { ProgressBar } from "@/components/ui/display";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { useSubmit } from "@/components/ui/use-submit";
 import { readPdf, sendPdf, uploadMessage, type LocalPdf } from "@/features/reader/upload";
 import { BOOK_STATUS_LABELS, toOptions } from "@/lib/labels";
@@ -15,13 +16,25 @@ import { createBook } from "./actions";
 import { isSameGenre, suggestGenres } from "./genres";
 import { bookSchema } from "./schema";
 
+/** "Nha_gia-kim (ban dep).pdf" -> "Nha gia kim (ban dep)" */
+const titleFrom = (fileName: string) => fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+
 /** The few things needed to start; the edit page has the rest. */
 export function NewBookForm({ genres }: { genres: string[] }) {
   const router = useRouter();
   const toast = useToast();
+  const [title, setTitle] = useState("");
+  /** The title came from the file, so another file may replace it. */
+  const [autoTitle, setAutoTitle] = useState(false);
   const [genre, setGenre] = useState("");
   const pdfInput = useRef<HTMLInputElement>(null);
   const [pdfName, setPdfName] = useState<string>();
+  const [pdfError, setPdfError] = useState<string>();
+  const [pageCount, setPageCount] = useState<number>();
+  /** The file being checked or already checked, so that saving does not read it again. */
+  const reading = useRef<{ file: File; pdf: Promise<LocalPdf> }>(null);
+  const uploadFailed = useRef(false);
+  const ready = useHydrated();
   const [dragging, setDragging] = useState(false);
   const [percent, setPercent] = useState<number | null>(null);
 
@@ -32,7 +45,7 @@ export function NewBookForm({ genres }: { genres: string[] }) {
       let pdf: LocalPdf | undefined;
       if (file) {
         try {
-          pdf = await readPdf(file);
+          pdf = await read(file);
         } catch (failure) {
           return { ok: false, error: "Vui lòng kiểm tra lại file PDF.", fieldErrors: { pdf: uploadMessage(failure) } };
         }
@@ -43,25 +56,79 @@ export function NewBookForm({ genres }: { genres: string[] }) {
         try {
           await sendPdf(result.data.id, pdf, setPercent);
         } catch (failure) {
+          uploadFailed.current = true;
           // The book exists by now; its page has a button to upload the file again.
           toast(`Đã thêm sách nhưng chưa tải được PDF. ${uploadMessage(failure)}`, "error");
         }
       }
       return result;
     },
-    { success: "Đã thêm sách", onSuccess: ({ id }) => router.push(`/library/${id}`) },
+    {
+      success: () => (uploadFailed.current ? undefined : "Đã thêm sách"),
+      leaves: true, onSuccess: ({ id }) => router.replace(`/library/${id}`),
+    },
   );
 
-  const showPicked = () => setPdfName(pdfInput.current?.files?.[0]?.name);
+  function read(file: File): Promise<LocalPdf> {
+    if (reading.current?.file !== file) reading.current = { file, pdf: readPdf(file) };
+    return reading.current.pdf;
+  }
+
+  /** Says at once when a file cannot be used, instead of after the form is filled in. */
+  async function pickPdf() {
+    const file = pdfInput.current?.files?.[0];
+    setPdfName(file?.name);
+    setPdfError(undefined);
+    setPageCount(undefined);
+    if (autoTitle || !title.trim()) {
+      setTitle(file ? titleFrom(file.name) : "");
+      setAutoTitle(Boolean(file));
+    }
+    if (!file) return;
+    const isCurrent = () => pdfInput.current?.files?.[0] === file;
+    try {
+      const { pageCount: pages } = await read(file);
+      if (isCurrent()) setPageCount(pages);
+    } catch (failure) {
+      if (isCurrent()) setPdfError(uploadMessage(failure));
+    }
+  }
+
   const PdfIcon = pdfName ? FileCheck2 : FileUp;
 
   return (
     <form
       noValidate className="max-w-2xl space-y-5"
-      onSubmit={(event) => { event.preventDefault(); void submit(Object.fromEntries(new FormData(event.currentTarget))); }}
+      onSubmit={(event) => { event.preventDefault(); void submit(Object.fromEntries(new FormData(event.currentTarget)), event.currentTarget); }}
     >
+      <Field label="File PDF" error={fieldErrors.pdf ?? pdfError} hint="Tối đa 50 MB. Tên sách và ảnh bìa được lấy từ file.">
+        {(props) => (
+          <div
+            onDragEnter={() => setDragging(true)} onDragLeave={() => setDragging(false)} onDrop={() => setDragging(false)}
+            className={cn(
+              "relative flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface p-6 text-center transition-colors",
+              "hover:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-aria-invalid:border-danger",
+              dragging && "border-accent bg-accent-soft",
+            )}
+          >
+            <PdfIcon aria-hidden className="size-8 text-accent" />
+            <span className="font-medium [overflow-wrap:anywhere]">{pdfName ?? "Chọn file hoặc kéo thả vào đây"}</span>
+            {pageCount !== undefined && <span className="text-sm text-muted">{pageCount} trang</span>}
+            {/* Covers the whole box, so clicking and dropping both use the browser's own file input. */}
+            <input
+              {...props} ref={pdfInput} type="file" accept="application/pdf,.pdf" onChange={() => void pickPdf()}
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
+            />
+          </div>
+        )}
+      </Field>
+      {pdfName && !pending && (
+        <Button variant="ghost" size="sm" className="-mt-2" onClick={() => { if (pdfInput.current) pdfInput.current.value = ""; void pickPdf(); }}>
+          <X aria-hidden className="size-4" />Bỏ file
+        </Button>
+      )}
       <Field label="Tên sách" required error={fieldErrors.title}>
-        {(props) => <Input {...props} name="title" maxLength={300} />}
+        {(props) => <Input {...props} name="title" maxLength={300} value={title} onChange={(event) => { setTitle(event.target.value); setAutoTitle(false); }} />}
       </Field>
       <Field label="Trạng thái" error={fieldErrors.status}>
         {(props) => <Select {...props} name="status" options={toOptions(BOOK_STATUS_LABELS)} />}
@@ -87,30 +154,10 @@ export function NewBookForm({ genres }: { genres: string[] }) {
           })}
         </div>
       </div>
-      <Field label="File PDF" error={fieldErrors.pdf} hint="Tối đa 50 MB. Trang đầu của file được dùng làm bìa sách.">
-        {(props) => (
-          <div
-            onDragEnter={() => setDragging(true)} onDragLeave={() => setDragging(false)} onDrop={() => setDragging(false)}
-            className={cn(
-              "relative flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface p-6 text-center",
-              "hover:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-aria-invalid:border-danger",
-              dragging && "border-accent bg-accent-soft",
-            )}
-          >
-            <PdfIcon aria-hidden className="size-8 text-accent" />
-            <span className="font-medium [overflow-wrap:anywhere]">{pdfName ?? "Chọn file hoặc kéo thả vào đây"}</span>
-            {/* Covers the whole box, so clicking and dropping both use the browser's own file input. */}
-            <input
-              {...props} ref={pdfInput} type="file" accept="application/pdf,.pdf" onChange={showPicked}
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-            />
-          </div>
-        )}
-      </Field>
       {percent !== null && pending && <ProgressBar value={percent} label="Đang tải PDF lên" />}
       <FormError>{error}</FormError>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" pending={pending}>{!pending ? "Thêm sách" : percent === null ? "Đang lưu…" : "Đang tải PDF…"}</Button>
+        <Button type="submit" disabled={!ready} pending={pending}>{!pending ? "Thêm sách" : percent === null ? "Đang lưu…" : "Đang tải PDF…"}</Button>
         <ButtonLink variant="secondary" href="/library">Hủy</ButtonLink>
       </div>
     </form>

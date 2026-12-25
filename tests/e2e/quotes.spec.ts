@@ -98,6 +98,23 @@ test("bấm để bỏ bôi đen không lật trang", async ({ account: { page }
   await expect(pageBox(page)).toHaveValue("2");
 });
 
+test("chọn đoạn khác khi đang viết suy nghĩ thì hỏi trước khi thay", async ({ account: { page } }) => {
+  await openReader(page, textBook());
+  await page.getByRole("button", { name: "Trích dẫn", exact: true }).click();
+  await page.waitForTimeout(500);
+  await mark(page, 1, LINES[0]!, LINES[1]!);
+  await expect(quote(page)).toHaveValue("Reading is a remarkable way to live");
+  const thought = panel(page).getByLabel("Suy nghĩ của tôi");
+  await thought.fill("Ý của mình");
+  await mark(page, 1, LINES[2]!, LINES[2]!);
+  await expect(panel(page)).toContainText("Bạn đang viết dở");
+  await expect(quote(page)).toHaveValue("Reading is a remarkable way to live");
+  await panel(page).getByRole("button", { name: "Dùng đoạn mới" }).click();
+  await expect(quote(page)).toHaveValue(LINES[2]!);
+  await expect(thought).toHaveValue("Ý của mình");
+  await expect(panel(page)).not.toContainText("Bạn đang viết dở");
+});
+
 test("trang scan: gõ tay, số trang tự điền; 360 px không tràn", async ({ account: { page } }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openReader(page, makePdf(portrait(3), { lines: [] }));
@@ -108,8 +125,14 @@ test("trang scan: gõ tay, số trang tự điền; 360 px không tràn", async 
   await quote(page).fill("Sách là bạn hiền");
   await expect(panel(page).getByLabel("Số trang")).toHaveValue("2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  // On a phone the button is in view without scrolling, and saving goes back to the page.
+  await expect(panel(page).getByRole("button", { name: "Lưu trích dẫn" })).toBeInViewport({ ratio: 1 });
   await panel(page).getByRole("button", { name: "Lưu trích dẫn" }).click();
+  await expect(page.getByText("Đã thêm trích dẫn")).toBeVisible();
+  await expect(panel(page)).toBeHidden();
+  await page.getByRole("button", { name: "Trích dẫn", exact: true }).click();
   await expect(panel(page)).toContainText("Đã lưu từ sách này (1)");
+  await page.keyboard.press("Tab");
   await panel(page).getByRole("button", { name: "Đóng trích dẫn" }).click();
   await expect(panel(page)).toBeHidden();
 });

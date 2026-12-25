@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { newPassword } from "@/features/auth/schema";
 import { isValidTimezone } from "@/lib/dates";
+import { GOAL_MAX } from "@/features/goals/schema";
 import { GOAL_TYPE_LABELS, type GoalType } from "@/lib/labels";
 import { optionalInt, requiredText } from "@/lib/validation";
 
 const goalTypes = Object.keys(GOAL_TYPE_LABELS) as [GoalType, ...GoalType[]];
-const GOAL_MAX: Partial<Record<GoalType, number>> = { days_per_week: 7, minutes_per_day: 1440 };
+
+export const libraryViewSchema = z.enum(["grid", "list"], "Lựa chọn không hợp lệ.");
 
 export const profileSchema = z.object({ name: requiredText(100, "Vui lòng nhập tên hiển thị.") });
 
@@ -13,7 +15,7 @@ export const settingsSchema = z
   .object({
     timezone: z.string().refine(isValidTimezone, "Múi giờ không hợp lệ."),
     theme: z.enum(["system", "light", "dark"], "Lựa chọn không hợp lệ."),
-    libraryView: z.enum(["grid", "list"], "Lựa chọn không hợp lệ."),
+    libraryView: libraryViewSchema,
     defaultGoalType: z.preprocess((v) => v || null, z.enum(goalTypes, "Lựa chọn không hợp lệ.").nullable()),
     defaultGoalTarget: optionalInt(1, 100_000, "Nhập số nguyên từ 1 đến 100.000."),
   })

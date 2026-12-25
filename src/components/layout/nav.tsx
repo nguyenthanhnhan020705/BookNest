@@ -54,7 +54,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                   <Link
                     href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm lg:min-h-10",
+                      "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors lg:min-h-10",
                       active ? "bg-accent-soft font-semibold text-accent" : "hover:bg-sunken",
                     )}
                   >
@@ -101,6 +101,39 @@ export function Sidebar() {
   );
 }
 
+const TABS = [
+  { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
+  { href: "/library", label: "Thư viện", icon: Library },
+  { href: "/reading", label: "Đang đọc", icon: BookOpen },
+  { href: "/goals", label: "Mục tiêu", icon: Target },
+  { href: "/vault", label: "Tri thức", icon: Vault },
+];
+
+/** The main places, one tap away under the thumb. The menu keeps the rest. */
+export function TabBar() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Điều hướng nhanh" className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-5">
+        {TABS.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <li key={href} className="min-w-0">
+              <Link
+                href={href} aria-current={active ? "page" : undefined}
+                className={cn("flex h-full flex-col items-center justify-center gap-1 text-xs", active ? "font-semibold text-accent" : "text-muted")}
+              >
+                <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-accent-soft")}><Icon aria-hidden className="size-5" /></span>
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 function MobileMenu() {
   const [open, setOpen] = useState(false);
   return (
@@ -109,7 +142,7 @@ function MobileMenu() {
         {open ? <X aria-hidden className="size-6" /> : <Menu aria-hidden className="size-6" />}
       </Button>
       {open && (
-        <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100dvh-4rem)] space-y-5 overflow-y-auto border-t border-line bg-surface p-4">
+        <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] space-y-5 overflow-y-auto border-t border-line bg-surface p-4">
           <NavLinks onNavigate={() => setOpen(false)} />
           <SignOutButton />
         </div>
@@ -134,7 +167,7 @@ export function Header({ name }: { name: string }) {
     <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-paper px-4 sm:px-6">
       <MobileMenu />
       <Suspense fallback={<div className="flex-1" />}><GlobalSearch /></Suspense>
-      <Link href="/settings" className="ml-auto flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm hover:bg-sunken" aria-label={`Tài khoản ${name}`}>
+      <Link href="/settings" className="ml-auto flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-sunken" aria-label={`Tài khoản ${name}`}>
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-accent font-semibold text-on-accent">{name.trim().charAt(0).toUpperCase() || "?"}</span>
         <span className="hidden max-w-40 truncate sm:inline">{name}</span>
       </Link>

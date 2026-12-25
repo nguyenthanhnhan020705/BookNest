@@ -1,4 +1,4 @@
-import { LayoutGrid, Library, List, Plus, SearchX } from "lucide-react";
+import { Library, Plus, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Rating, StatusBadge } from "@/features/books/book-bits";
 import { BookCover } from "@/features/books/book-cover";
 import { BOOK_SORTS, statusSchema, type BookSort } from "@/features/books/schema";
 import { listBooks, listGenres, type Book } from "@/features/books/service";
+import { ViewSwitch } from "@/features/books/view-switch";
 import { MissingCovers } from "@/features/reader/missing-covers";
 import { PdfLink } from "@/features/reader/pdf-link";
 import { listBookFiles, type BookFile } from "@/features/reader/service";
@@ -65,14 +66,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
               { name: "sort", label: "Sắp xếp theo", defaultValue: "created", options: toOptions(BOOK_SORTS) },
             ]}
           />
-          <nav aria-label="Kiểu hiển thị" className="mb-4 flex justify-end gap-1">
-            <ButtonLink size="sm" variant={view === "grid" ? "secondary" : "ghost"} aria-current={view === "grid" || undefined} href={viewHref("grid")} scroll={false}>
-              <LayoutGrid aria-hidden className="size-4" />Lưới
-            </ButtonLink>
-            <ButtonLink size="sm" variant={view === "list" ? "secondary" : "ghost"} aria-current={view === "list" || undefined} href={viewHref("list")} scroll={false}>
-              <List aria-hidden className="size-4" />Danh sách
-            </ButtonLink>
-          </nav>
+          <ViewSwitch current={view} hrefs={{ grid: viewHref("grid"), list: viewHref("list") }} />
         </>
       )}
       {books.items.length > 0 && (view === "grid" ? <BookGrid books={books.items} files={files} /> : <BookList books={books.items} files={files} />)}
@@ -103,17 +97,15 @@ function BookGrid({ books, files }: ListProps) {
         const byline = book.author ?? book.genre;
         return (
           <li key={book.id} className="flex min-w-0 flex-col gap-3">
-            <Link href={`/library/${book.id}`} className="group flex flex-col gap-3 rounded-md">
-              <span className="relative block transition-transform duration-200 group-hover:-translate-y-1.5">
-                <BookCover book={book} />
-                <span className="absolute right-2 top-2 flex rounded-full shadow-md"><StatusBadge status={book.status} /></span>
-              </span>
+            <Link href={`/library/${book.id}`} className="book-open group flex flex-col gap-3 rounded-md">
+              <BookCover book={book} />
               <span className="block">
-                <span className="line-clamp-2 font-serif text-base font-semibold leading-snug [overflow-wrap:anywhere] group-hover:text-accent">{book.title}</span>
+                <span className="line-clamp-2 font-serif text-base font-semibold leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-accent">{book.title}</span>
                 {byline && <span className="mt-0.5 block truncate text-sm text-muted">{byline}</span>}
               </span>
             </Link>
             <div className="mt-auto space-y-2">
+              <StatusBadge status={book.status} />
               {book.status === "reading" && book.totalPages && <ProgressBar value={bookProgress(book)} label={`Tiến độ ${book.title}`} />}
               <PdfLink book={book} hasFile={files.has(book.id)} />
             </div>
@@ -128,9 +120,9 @@ function BookList({ books, files }: ListProps) {
   return (
     <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {books.map((book) => (
-        <li key={book.id} className="flex items-center gap-4 p-4">
+        <li key={book.id} className="flex items-center gap-4 p-4 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-sunken/50">
           <div className="w-12 shrink-0">
-            {book.coverUpdatedAt ? <BookCover book={book} /> : <div aria-hidden className="grid aspect-[2/3] place-items-center rounded-md bg-accent-soft"><Library className="size-5 text-accent" /></div>}
+            <BookCover book={book} compact />
           </div>
           <div className="min-w-0 flex-1">
             <Link href={`/library/${book.id}`} className="font-serif font-semibold [overflow-wrap:anywhere] hover:underline">{book.title}</Link>

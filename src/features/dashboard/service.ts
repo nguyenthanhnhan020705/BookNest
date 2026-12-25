@@ -55,6 +55,7 @@ export async function getDashboard(userId: string, today: string) {
     db.select({
       id: books.id, title: books.title, author: books.author, status: books.status, genre: books.genre,
       pagesRead: books.pagesRead, totalPages: books.totalPages, finishedOn: books.finishedOn,
+      coverUpdatedAt: books.coverUpdatedAt,
     }).from(books).where(eq(books.userId, userId)).orderBy(desc(books.updatedAt), asc(books.id)),
     db.select({
       bookId: readingSessions.bookId, readOn: readingSessions.readOn,

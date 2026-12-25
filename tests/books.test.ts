@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { bookCovers, highlights, knowledgeNotes, readingJournals, readingSessions, topics } from "@/db/schema";
 import { getCover, removeCover, saveCover } from "@/features/books/cover";
 import {
-  createBook, deleteBook, getBook, getRelatedContent, listBooks, listGenres, setBookStatus, updateBook,
+  createBook, deleteBook, getBook, getRelatedContent, listBooks, listGenres, setBookRating, setBookStatus, startReading, updateBook,
 } from "@/features/books/service";
 import { createSession } from "@/features/sessions/service";
 import { NotFoundError } from "@/lib/errors";
@@ -25,6 +25,32 @@ describe("books", () => {
     expect(await getBook(userId, id)).toMatchObject({ title: "Mới", rating: 5, totalPages: null });
     await deleteBook(userId, id);
     await expect(getBook(userId, id)).rejects.toThrow(NotFoundError);
+  });
+
+  it("starts a waiting book when it is opened and leaves other statuses alone", async () => {
+    const [userId, other] = [await createUser(), await createUser()];
+    const id = await add(userId, { title: "A" });
+    await startReading(other, id, TODAY);
+    expect((await getBook(userId, id)).status).toBe("want_to_read");
+    await startReading(userId, id, TODAY);
+    expect(await getBook(userId, id)).toMatchObject({ status: "reading", startedOn: TODAY });
+    for (const status of ["paused", "completed", "dropped"]) {
+      await setBookStatus(userId, id, status, TODAY);
+      await startReading(userId, id, TODAY);
+      expect((await getBook(userId, id)).status).toBe(status);
+    }
+  });
+
+  it("rates a book, removes the rating and refuses other users", async () => {
+    const [userId, other] = [await createUser(), await createUser()];
+    const id = await add(userId, { title: "A", totalPages: 100 });
+    await setBookRating(userId, id, 4);
+    expect(await getBook(userId, id)).toMatchObject({ rating: 4, title: "A", totalPages: 100 });
+    await expect(setBookRating(userId, id, 6)).rejects.toThrow();
+    await expect(setBookRating(other, id, 1)).rejects.toThrow(NotFoundError);
+    expect((await getBook(userId, id)).rating).toBe(4);
+    await setBookRating(userId, id, null);
+    expect((await getBook(userId, id)).rating).toBeNull();
   });
 
   it("rejects invalid input", async () => {

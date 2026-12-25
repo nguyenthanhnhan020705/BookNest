@@ -1,8 +1,8 @@
-import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
-import { bookFileChunks, bookFiles } from "@/db/schema";
-import { lockBook } from "@/features/books/service";
+import { bookFileChunks, bookFiles, books } from "@/db/schema";
+import { fillTotalPages, lockBook } from "@/features/books/service";
 import { NotFoundError, UserError } from "@/lib/errors";
 import { requiredText } from "@/lib/validation";
 import { chunkCount, chunkLength, MAX_PDF_BYTES } from "./limits";
@@ -57,8 +57,8 @@ export async function finishUpload(userId: string, fileId: string): Promise<void
       .where(and(eq(bookFiles.id, fileId), eq(bookFiles.userId, userId)));
     if (!found) throw fileNotFound();
     // The book is always locked before its files, as in the other functions.
-    await lockBook(userId, found.bookId, tx);
-    const { bookId, size } = await lockPending(userId, fileId, tx);
+    const book = await lockBook(userId, found.bookId, tx);
+    const { bookId, size, pageCount } = await lockPending(userId, fileId, tx);
     const [stored] = await tx.select({
       chunks: count(), bytes: sql<string | null>`sum(octet_length(${bookFileChunks.data}))`,
     }).from(bookFileChunks).where(eq(bookFileChunks.fileId, fileId));
@@ -66,8 +66,13 @@ export async function finishUpload(userId: string, fileId: string): Promise<void
     const [head] = await tx.select({ isPdf: sql<boolean>`position('%PDF-'::bytea in substring(${bookFileChunks.data} from 1 for 1024)) > 0` })
       .from(bookFileChunks).where(and(eq(bookFileChunks.fileId, fileId), eq(bookFileChunks.index, 0)));
     if (!head?.isPdf) throw new UserError(NOT_PDF);
-    await tx.delete(bookFiles).where(and(eq(bookFiles.bookId, bookId), isNotNull(bookFiles.completedAt)));
-    await tx.update(bookFiles).set({ completedAt: new Date() }).where(eq(bookFiles.id, fileId));
+    const [previous] = await tx.delete(bookFiles).where(and(eq(bookFiles.bookId, bookId), isNotNull(bookFiles.completedAt)))
+      .returning({ lastPage: bookFiles.lastPage });
+    // A better copy of the same book opens where the old one was left.
+    await tx.update(bookFiles).set({
+      completedAt: new Date(), ...(previous && { lastPage: sql`least(${previous.lastPage}::integer, ${bookFiles.pageCount})` }),
+    }).where(eq(bookFiles.id, fileId));
+    await fillTotalPages(book, pageCount, tx);
   });
 }
 
@@ -82,6 +87,18 @@ export async function listBookFiles(userId: string, bookIds: string[]): Promise<
   const files = await db.select(FILE_COLUMNS).from(bookFiles)
     .where(and(eq(bookFiles.userId, userId), inArray(bookFiles.bookId, bookIds), isNotNull(bookFiles.completedAt)));
   return new Map(files.map((file) => [file.bookId, file]));
+}
+
+/** The book to open when it is time to read: one being read, or one left partway, that has a PDF. */
+export async function getBookToContinue(userId: string): Promise<string | null> {
+  const [found] = await db.select({ id: books.id }).from(books)
+    .innerJoin(bookFiles, and(eq(bookFiles.bookId, books.id), isNotNull(bookFiles.completedAt)))
+    .where(and(
+      eq(books.userId, userId),
+      or(eq(books.status, "reading"), and(inArray(books.status, ["want_to_read", "paused"]), gt(bookFiles.lastPage, 1))),
+    ))
+    .orderBy(desc(eq(books.status, "reading")), desc(books.updatedAt), asc(books.id)).limit(1);
+  return found?.id ?? null;
 }
 
 export async function getBookFile(userId: string, bookId: string): Promise<BookFile | null> {

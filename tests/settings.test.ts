@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { user, userSettings } from "@/db/schema";
 import { passwordSchema, settingsSchema } from "@/features/settings/schema";
-import { listTimezones, updateProfile, updateSettings } from "@/features/settings/service";
+import { listTimezones, setLibraryView, updateProfile, updateSettings } from "@/features/settings/service";
 import { createUser } from "./helpers";
 
 const VALID = { timezone: "Asia/Ho_Chi_Minh", theme: "dark", libraryView: "list", defaultGoalType: "", defaultGoalTarget: "" };
@@ -19,6 +19,19 @@ describe("settings", () => {
     expect(await read(other)).toMatchObject({ theme: "dark", defaultGoalType: null, defaultGoalTarget: null });
   });
 
+  it("remembers the library view without touching other settings or users", async () => {
+    const [userId, other] = [await createUser(), await createUser()];
+    const read = async (id: string) => (await db.select().from(userSettings).where(eq(userSettings.userId, id)))[0];
+    await updateSettings(other, VALID);
+    await setLibraryView(userId, "list");
+    expect(await read(userId)).toMatchObject({ libraryView: "list", timezone: "Asia/Ho_Chi_Minh" });
+    await updateSettings(userId, VALID);
+    await setLibraryView(userId, "grid");
+    expect(await read(userId)).toMatchObject({ libraryView: "grid", theme: "dark" });
+    expect(await read(other)).toMatchObject({ libraryView: "list" });
+    await expect(setLibraryView(userId, "wall")).rejects.toThrow();
+  });
+
   it("rejects invalid values", () => {
     const ok = (patch: object) => settingsSchema.safeParse({ ...VALID, ...patch }).success;
     expect(ok({})).toBe(true);
@@ -26,6 +39,9 @@ describe("settings", () => {
     expect(ok({ theme: "neon" })).toBe(false);
     expect(ok({ defaultGoalTarget: "5" })).toBe(false);
     expect(ok({ defaultGoalType: "days_per_week", defaultGoalTarget: "8" })).toBe(false);
+    // The same limits as the goal form, which these values prefill.
+    expect(ok({ defaultGoalType: "books_per_month", defaultGoalTarget: "100" })).toBe(true);
+    expect(ok({ defaultGoalType: "books_per_month", defaultGoalTarget: "101" })).toBe(false);
     expect(passwordSchema.safeParse({ current: "a", password: "12345678", confirm: "12345679" }).success).toBe(false);
   });
 

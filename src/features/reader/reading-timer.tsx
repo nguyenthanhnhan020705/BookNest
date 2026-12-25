@@ -24,6 +24,8 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
   /** The time the open form is about; another tab may add more meanwhile. */
   const [taken, setTaken] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  /** Survives closing the form to look something up in the book. */
+  const [note, setNote] = useState("");
   /** Saved, and on the way to the book page. */
   const [leaving, setLeaving] = useState(false);
   const today = todayIn(timezone);
@@ -31,6 +33,7 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
 
   function startOver() {
     take(taken);
+    setNote("");
     setPaused(false);
     onFinishing(false);
   }
@@ -49,7 +52,7 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
         {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
       </Button>
       <Button variant="secondary" size="sm" disabled={!ready && reading.ms === 0} aria-label="Kết thúc đọc"
-        onClick={() => { setTaken(reading); setPaused(true); onFinishing(true); }}
+        onClick={() => { setTaken(reading); onFinishing(true); }}
       >
         <Square aria-hidden className="size-4" /><span className="hidden sm:inline">Kết thúc</span>
       </Button>
@@ -66,7 +69,7 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
             )}
             <SessionForm
               today={today} book={book} draft={toDraft(taken, { today, page: lastPage, totalPages: book.totalPages })}
-              onPendingChange={setSaving} onDiscard={startOver} onSaved={leave}
+              note={note} onNoteChange={setNote} onPendingChange={setSaving} onDiscard={startOver} onSaved={leave}
             />
           </>
         )}

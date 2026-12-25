@@ -23,19 +23,26 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
   books: { id: string; title: string; author: string | null }[];
 }) {
   const router = useRouter();
-  const { value, update, clear, discard, restored, outdated } = useDraft(`draft:${userId}:note:${noteId ?? "new"}`, initial, version);
+  // A new note started from a book has its own draft, so it never ends up on the book of another one.
+  const draftKey = `draft:${userId}:note:${noteId ?? (initial.bookId ? `new:${initial.bookId}` : "new")}`;
+  const { value, update, clear, discard, restored, outdated } = useDraft(draftKey, initial, version);
   const { submit, pending, error, fieldErrors } = useSubmit(
     noteSchema,
     (input) => (noteId ? updateNoteAction(noteId, input) : createNoteAction(input)),
     {
       success: noteId ? "Đã lưu ghi chú" : "Đã tạo ghi chú",
-      onSuccess: ({ id }) => { clear(); router.push(`/vault/${id}`); },
+      leaves: true, onSuccess: ({ id }) => { clear(); router.replace(`/vault/${id}`); },
     },
   );
 
   return (
     <form
       noValidate className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+        event.preventDefault();
+        event.currentTarget.requestSubmit();
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         // A draft may name a book that has been deleted since. One from before topics and tags were hidden
@@ -45,7 +52,7 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
           bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "",
           topicIds: undefined,
           tags: undefined,
-        });
+        }, event.currentTarget);
       }}
     >
       <div className="min-w-0 space-y-5">
@@ -104,7 +111,7 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
       <div className="space-y-3 lg:col-span-2">
         <FormError>{error}</FormError>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" pending={pending}>{pending ? "Đang lưu…" : "Lưu ghi chú"}</Button>
+          <Button type="submit" pending={pending} title="Ctrl + Enter">{pending ? "Đang lưu…" : "Lưu ghi chú"}</Button>
           <ButtonLink variant="secondary" href={noteId ? `/vault/${noteId}` : "/vault"}>Hủy</ButtonLink>
         </div>
       </div>

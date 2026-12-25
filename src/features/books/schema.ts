@@ -8,6 +8,8 @@ export const COVER_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"
 
 export const statusSchema = z.enum(BOOK_STATUSES, { error: "Trạng thái không hợp lệ." });
 
+export const ratingSchema = optionalInt(1, 5, "Đánh giá từ 1 đến 5.");
+
 export const bookSchema = z
   .object({
     title: requiredText(300, "Vui lòng nhập tên sách."),
@@ -23,7 +25,7 @@ export const bookSchema = z
     language: optionalText(50),
     description: optionalText(5000),
     status: statusSchema.default("want_to_read"),
-    rating: optionalInt(1, 5, "Đánh giá từ 1 đến 5."),
+    rating: ratingSchema,
     startedOn: optionalDate,
     finishedOn: optionalDate,
     /** Left out by the forms for now: a save without it keeps what the record already has. */

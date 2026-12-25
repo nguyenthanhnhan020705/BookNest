@@ -34,7 +34,7 @@ function GoalForm({ id, today, initial, onDone }: { id?: string; today?: string;
     { success: id ? "Đã cập nhật mục tiêu" : "Đã tạo mục tiêu", onSuccess: onDone },
   );
   return (
-    <form noValidate className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(values); }}>
+    <form noValidate className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(values, event.currentTarget); }}>
       <Field label="Loại mục tiêu" required error={fieldErrors.type}>
         {(props) => (
           <Select
@@ -48,15 +48,15 @@ function GoalForm({ id, today, initial, onDone }: { id?: string; today?: string;
       </Field>
       <Field label={`Mục tiêu (${GOAL_UNITS[values.type]})`} required error={fieldErrors.target}>
         {(props) => (
-          <Input {...props} type="number" inputMode="numeric" min={1} step={1} value={values.target} onChange={(e) => set({ target: e.target.value })} />
+          <Input {...props} name="target" data-autofocus type="number" inputMode="numeric" min={1} step={1} value={values.target} onChange={(e) => set({ target: e.target.value })} />
         )}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Ngày bắt đầu" required error={fieldErrors.startsOn}>
-          {(props) => <Input {...props} type="date" value={values.startsOn} onChange={(e) => { setAutoStart(undefined); set({ startsOn: e.target.value }); }} />}
+          {(props) => <Input {...props} name="startsOn" type="date" value={values.startsOn} onChange={(e) => { setAutoStart(undefined); set({ startsOn: e.target.value }); }} />}
         </Field>
         <Field label="Ngày kết thúc" error={fieldErrors.endsOn} hint="Để trống nếu không giới hạn">
-          {(props) => <Input {...props} type="date" value={values.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />}
+          {(props) => <Input {...props} name="endsOn" type="date" value={values.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />}
         </Field>
       </div>
       <FormError>{error}</FormError>

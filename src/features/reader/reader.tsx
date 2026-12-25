@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { startReading } from "@/features/books/actions";
 import { FlipBook, type FlipBookHandle } from "./flip-book";
 import { firstPage, lastSpread, pagesOf, spreadIndex } from "./paging";
+import type { BookStatus } from "@/lib/labels";
 import type { Passage } from "./passage";
 import { openStoredPdf } from "./pdf";
 import { QuotePanel, type QuotePanelHandle, type SavedQuote } from "./quote-panel";
@@ -25,7 +27,7 @@ const A4 = { width: 210, height: 297 };
 type Opened = { pdf: PDFDocumentProxy; aspect: number };
 
 export function Reader({ userId, book, file, timezone, minutesGoal, quotes }: {
-  userId: string; book: { id: string; title: string; totalPages: number | null }; file: BookFile;
+  userId: string; book: { id: string; title: string; totalPages: number | null; status: BookStatus }; file: BookFile;
   timezone: string; /** Today's goal in minutes, if there is one. */ minutesGoal: MinutesGoal | null;
   /** Saved from this book, newest first. */ quotes: SavedQuote[];
 }) {
@@ -68,6 +70,13 @@ export function Reader({ userId, book, file, timezone, minutesGoal, quotes }: {
     // Saving the page refreshes `file`; only another file needs to be opened again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file.id, attempt]);
+
+  // Only once the book can be seen: a file that does not open is not being read.
+  const starting = book.status === "want_to_read" && opened !== null;
+  useEffect(() => {
+    // Reading goes on when this fails; saving the session sets the status too.
+    if (starting) void startReading(book.id).catch(() => {});
+  }, [starting, book.id]);
 
   function retry() {
     // The file may have been replaced or deleted, or the session may be over.

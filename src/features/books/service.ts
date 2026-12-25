@@ -8,7 +8,7 @@ import { NotFoundError, UserError } from "@/lib/errors";
 import type { BookStatus } from "@/lib/labels";
 import { PAGE_SIZE, toPaged, type Paged } from "@/lib/paging";
 import { buildSearchText, cleanName, matchesSearch } from "@/lib/text";
-import { bookSchema, statusSchema, type BookSort } from "./schema";
+import { bookSchema, ratingSchema, statusSchema, type BookSort } from "./schema";
 
 export type Book = typeof books.$inferSelect;
 export type BookDetail = Book & { topics: { id: string; name: string }[] };
@@ -149,6 +149,35 @@ export async function setBookStatus(userId: string, id: string, status: unknown,
       .set(resolveDates({ status: next, startedOn: book.startedOn, finishedOn: null }, book.status, today))
       .where(eq(books.id, id));
   });
+}
+
+/** Opening a book that was waiting starts it; any other status is a choice to keep. */
+export async function startReading(userId: string, id: string, today: string): Promise<void> {
+  await db.update(books).set({ status: "reading", startedOn: sql`coalesce(${books.startedOn}, ${today}::date)` })
+    .where(and(eq(books.id, id), eq(books.userId, userId), eq(books.status, "want_to_read")));
+}
+
+/**
+ * Takes the page count of a PDF when the book has none. A smaller count than the pages already recorded
+ * belongs to another edition and is left out. `book` must be locked.
+ */
+export async function fillTotalPages(book: Book, pageCount: number, tx: DbOrTx): Promise<void> {
+  if (book.totalPages !== null) return;
+  const [row] = await tx.select({ value: max(readingSessions.endPage), lastOn: max(readingSessions.readOn) }).from(readingSessions)
+    .where(eq(readingSessions.bookId, book.id));
+  if (row?.value && row.value > pageCount) return;
+  // As in `updateBook`: the count was the missing piece, every page had already been read.
+  const finished = book.pagesRead >= pageCount && row?.lastOn && book.status !== "completed"
+    ? { status: "completed" as const, finishedOn: row.lastOn, startedOn: book.startedOn && book.startedOn <= row.lastOn ? book.startedOn : null }
+    : {};
+  await tx.update(books).set({ totalPages: pageCount, ...finished }).where(eq(books.id, book.id));
+}
+
+/** Null removes the rating. */
+export async function setBookRating(userId: string, id: string, input: unknown): Promise<void> {
+  const rating = ratingSchema.parse(input);
+  const updated = await db.update(books).set({ rating }).where(and(eq(books.id, id), eq(books.userId, userId))).returning({ id: books.id });
+  if (updated.length === 0) throw new NotFoundError("Không tìm thấy cuốn sách này.");
 }
 
 /** Sessions and the cover go with the book; journals, notes and highlights only lose their link. */

@@ -53,7 +53,8 @@ export async function readPdf(file: File): Promise<LocalPdf> {
   return result;
 }
 
-export async function sendPdf(bookId: string, { file, pageCount, cover }: LocalPdf, onProgress: (percent: number) => void) {
+/** Returns the id of the stored file. */
+export async function sendPdf(bookId: string, { file, pageCount, cover }: LocalPdf, onProgress: (percent: number) => void): Promise<string> {
   const started = await startUpload(bookId, { name: file.name.slice(-255), size: file.size, pageCount });
   if (!started.ok) throw new UploadError(started.error);
   const total = chunkCount(file.size);
@@ -69,6 +70,7 @@ export async function sendPdf(bookId: string, { file, pageCount, cover }: LocalP
   const finished = await finishUpload(started.data.id);
   if (!finished.ok) throw new UploadError(finished.error);
   await sendCover(bookId, cover);
+  return started.data.id;
 }
 
 /** Makes a cover for a book whose PDF is already stored. */

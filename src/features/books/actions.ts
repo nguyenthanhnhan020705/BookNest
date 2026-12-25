@@ -33,6 +33,20 @@ export async function setBookStatus(id: string, status: string) {
   });
 }
 
+export async function startReading(id: string) {
+  return runAction(async (userId) => {
+    checkId(id);
+    await service.startReading(userId, id, await getToday(userId));
+  });
+}
+
+export async function setBookRating(id: string, rating: number | null) {
+  return runAction(async (userId) => {
+    checkId(id);
+    await service.setBookRating(userId, id, rating);
+  });
+}
+
 export async function deleteBook(id: string) {
   return runAction(async (userId) => {
     checkId(id);

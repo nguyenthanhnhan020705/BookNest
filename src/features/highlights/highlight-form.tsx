@@ -27,7 +27,7 @@ export function HighlightForm({ id, version, draftKey, initial, books }: {
     (input) => updateHighlight(id, input),
     {
       success: "Đã lưu trích dẫn",
-      onSuccess: (saved) => { clear(); router.push(`/highlights/${saved.id}`); },
+      leaves: true, onSuccess: (saved) => { clear(); router.replace(`/highlights/${saved.id}`); },
     },
   );
 
@@ -39,7 +39,7 @@ export function HighlightForm({ id, version, draftKey, initial, books }: {
           event.preventDefault();
           // A draft may name a book that has been deleted since. One from before tags were hidden still
           // holds a copy of them, which must not replace what the quote has now.
-          void submit({ ...value, bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "", tags: undefined });
+          void submit({ ...value, bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "", tags: undefined }, event.currentTarget);
         }}
       >
         <DraftNotice show={restored} outdated={outdated} onDiscard={discard} />
@@ -55,10 +55,10 @@ export function HighlightForm({ id, version, draftKey, initial, books }: {
             {(props) => <Input {...props} value={value.source} onChange={(e) => update({ source: e.target.value })} />}
           </Field>
           <Field label="Số trang" error={fieldErrors.page}>
-            {(props) => <Input {...props} type="number" inputMode="numeric" min={1} value={value.page} onChange={(e) => update({ page: e.target.value })} />}
+            {(props) => <Input {...props} name="page" type="number" inputMode="numeric" min={1} value={value.page} onChange={(e) => update({ page: e.target.value })} />}
           </Field>
           <Field label="Ngày lưu" required error={fieldErrors.savedOn}>
-            {(props) => <Input {...props} type="date" value={value.savedOn} onChange={(e) => update({ savedOn: e.target.value })} />}
+            {(props) => <Input {...props} name="savedOn" type="date" value={value.savedOn} onChange={(e) => update({ savedOn: e.target.value })} />}
           </Field>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm">

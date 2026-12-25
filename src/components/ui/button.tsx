@@ -14,7 +14,7 @@ type Style = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES };
 
 const buttonClass = ({ variant = "primary", size = "md" }: Style, className?: string) =>
   cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[color,background-color,border-color,opacity,scale] duration-150 ease-out active:not-disabled:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-60",
     VARIANTS[variant], SIZES[size], className,
   );
 

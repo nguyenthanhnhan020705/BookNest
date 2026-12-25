@@ -2,11 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { bookFileChunks, bookFiles } from "@/db/schema";
-import { createBook, deleteBook, getBook } from "@/features/books/service";
+import { createBook, deleteBook, getBook, setBookStatus } from "@/features/books/service";
 import { CHUNK_BYTES, chunkCount, chunkLength, MAX_PDF_BYTES } from "@/features/reader/limits";
 import {
-  deleteBookFile, finishUpload, getBookFile, getChunk, listBookFiles, saveChunk, setLastPage, startUpload,
+  deleteBookFile, finishUpload, getBookFile, getBookToContinue, getChunk, listBookFiles, saveChunk, setLastPage, startUpload,
 } from "@/features/reader/service";
+import { createSession } from "@/features/sessions/service";
 import { NotFoundError, UserError } from "@/lib/errors";
 import { createUser } from "./helpers";
 
@@ -146,6 +147,59 @@ describe("book files", () => {
     await deleteBook(userId, bookId);
     expect(await db.select().from(bookFiles).where(eq(bookFiles.bookId, bookId))).toEqual([]);
     expect(await chunksOf(second)).toEqual([]);
+  });
+
+  it("keeps the page when the file is replaced, within the new file", async () => {
+    const userId = await createUser();
+    const bookId = await newBook(userId);
+    await setLastPage(userId, await upload(userId, bookId, pdf(100)), 3);
+    const { id: shorter } = await startUpload(userId, bookId, { name: "b.pdf", size: 100, pageCount: 2 });
+    await saveChunk(userId, shorter, 0, pdf(100));
+    await finishUpload(userId, shorter);
+    expect(await getBookFile(userId, bookId)).toMatchObject({ id: shorter, lastPage: 2 });
+  });
+
+  it("gives a book without a page count the one of its PDF, and never replaces a count", async () => {
+    const userId = await createUser();
+    const TODAY = "2026-06-15";
+    const create = async (totalPages?: number) => (await createBook(userId, { title: "Sách", totalPages }, TODAY)).id;
+    const read = (bookId: string, endPage: number) => createSession(userId, { bookId, readOn: TODAY, startPage: 1, endPage }, TODAY);
+
+    const empty = await create();
+    await upload(userId, empty, pdf(100));
+    expect(await getBook(userId, empty)).toMatchObject({ totalPages: 3, status: "want_to_read" });
+    // Reading every page now finishes the book.
+    expect(await read(empty, 3)).toEqual({ completed: true });
+
+    const known = await create(200);
+    await upload(userId, known, pdf(100));
+    expect((await getBook(userId, known)).totalPages).toBe(200);
+
+    const longer = await create();
+    await read(longer, 10);
+    await upload(userId, longer, pdf(100));
+    expect(await getBook(userId, longer)).toMatchObject({ totalPages: null, status: "reading", pagesRead: 10 });
+
+    const alreadyRead = await create();
+    await read(alreadyRead, 3);
+    await upload(userId, alreadyRead, pdf(100));
+    expect(await getBook(userId, alreadyRead)).toMatchObject({ totalPages: 3, status: "completed", finishedOn: TODAY });
+  });
+
+  it("finds the book to continue: one being read first, then one left partway, only with a PDF", async () => {
+    const [userId, other] = [await createUser(), await createUser()];
+    expect(await getBookToContinue(userId)).toBeNull();
+    const opened = await newBook(userId);
+    const file = await upload(userId, opened, pdf(100));
+    expect(await getBookToContinue(userId)).toBeNull();
+    await setLastPage(userId, file, 2);
+    expect(await getBookToContinue(userId)).toBe(opened);
+    const reading = await newBook(userId);
+    await setBookStatus(userId, reading, "reading", "2026-06-15");
+    expect(await getBookToContinue(userId)).toBe(opened);
+    await upload(userId, reading, pdf(100));
+    expect(await getBookToContinue(userId)).toBe(reading);
+    expect(await getBookToContinue(other)).toBeNull();
   });
 
   it("remembers the page without touching reading progress", async () => {

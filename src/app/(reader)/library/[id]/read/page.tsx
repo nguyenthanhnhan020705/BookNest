@@ -25,7 +25,7 @@ export default async function ReadPage({ params }: Props) {
   ));
   return (
     <Reader
-      key={file.id} userId={user.id} book={{ id: book.id, title: book.title, totalPages: book.totalPages }} file={file} timezone={timezone}
+      key={file.id} userId={user.id} book={{ id: book.id, title: book.title, totalPages: book.totalPages, status: book.status }} file={file} timezone={timezone}
       minutesGoal={goal ? { target: goal.target, saved: goal.current, date: today } : null} quotes={quotes}
     />
   );

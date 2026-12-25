@@ -11,9 +11,9 @@ import type { Settings } from "@/lib/session";
 import { updateProfileAction, updateSettingsAction } from "./actions";
 import { passwordSchema, profileSchema, settingsSchema } from "./schema";
 
-const onSubmit = (submit: (input: unknown) => void) => (event: FormEvent<HTMLFormElement>) => {
+const onSubmit = (submit: (input: unknown, form: HTMLFormElement) => void) => (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault();
-  submit(Object.fromEntries(new FormData(event.currentTarget)));
+  submit(Object.fromEntries(new FormData(event.currentTarget)), event.currentTarget);
 };
 
 const save = (pending: boolean, label: string) => (

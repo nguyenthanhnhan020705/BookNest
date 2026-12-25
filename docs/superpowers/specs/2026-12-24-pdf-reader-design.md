@@ -13,7 +13,7 @@ Trạng thái: chờ duyệt. Nguồn tham khảo: `index.html` ("Sổ Sách").
 **Để lượt sau:** bút, dạ quang, điền chữ, ghi chú trên trang, đánh dấu trang, tìm chữ, mục lục, chuyển dữ liệu từ Sổ Sách.
 
 **Không được xảy ra**
-- Lật trang tự làm thay đổi tiến độ, trạng thái, mục tiêu hoặc thống kê.
+- Lật trang tự làm thay đổi tiến độ, trạng thái, mục tiêu hoặc thống kê. (Từ 25/12/2026, mở sách Muốn đọc thì chuyển sang Đang đọc.)
 - Người khác đọc được file của mình.
 - Tải lên bị ngắt giữa chừng làm mất file cũ.
 
@@ -57,7 +57,7 @@ Mọi route và service lấy `userId` từ session và lọc theo nó; file c�
 - Dùng gói `pdfjs-dist` cài trong dự án, không tải từ CDN như Sổ Sách.
 - Viết lại phần lật trang thành component React/TypeScript theo thuật toán của Sổ Sách, không nhúng nguyên `index.html`.
 - Trang đang đọc lưu ở server để đổi máy vẫn tiếp tục được. Chế độ 1/2 trang lưu trong trình duyệt.
-- Số trang của PDF không ghi đè "Tổng số trang" của sách, vì hai con số có thể khác nhau (bìa, lời nói đầu).
+- Số trang của PDF không ghi đè "Tổng số trang" của sách, vì hai con số có thể khác nhau (bìa, lời nói đầu). Sách chưa có tổng số trang thì lấy số trang của PDF (chủ dự án đồng ý 25/12/2026).
 - Hộp xác nhận xóa sách nêu thêm file PDF. Gói sao lưu JSON không chứa PDF và ghi rõ điều đó.
 - Chưa có giới hạn tổng dung lượng mỗi tài khoản; tài liệu triển khai sẽ nhắc theo dõi dung lượng database.
 

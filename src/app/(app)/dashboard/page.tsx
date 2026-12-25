@@ -4,8 +4,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card, EmptyState, PageHeader, ProgressBar } from "@/components/ui/display";
+import { BookCover } from "@/features/books/book-cover";
 import { GenreChart, TimeChart } from "@/features/dashboard/charts";
 import { getDashboard } from "@/features/dashboard/service";
+import { PdfLink } from "@/features/reader/pdf-link";
+import { listBookFiles, type BookFile } from "@/features/reader/service";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { bookProgress } from "@/lib/intervals";
 import { GOAL_TYPE_LABELS, GOAL_UNITS, NOTE_TYPE_LABELS } from "@/lib/labels";
@@ -15,19 +18,47 @@ export const metadata: Metadata = { title: "Tổng quan" };
 
 const number = new Intl.NumberFormat("vi-VN");
 
-function Stats({ title, items }: { title: string; items: { label: string; value: number; note?: string }[] }) {
+/** One quiet strip: the numbers are for looking back, so they stay below what to do next. */
+function Stats({ items }: { items: { label: string; value: number; href?: string; note?: string }[] }) {
   return (
-    <section>
-      <h2 className="mb-3 text-xl font-semibold">{title}</h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
-        {items.map((item) => (
-          <div key={item.label} className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4">
-            <dt className="text-sm text-muted">{item.label}</dt>
-            <dd className="mt-1 text-2xl font-semibold">{number.format(item.value)}</dd>
-            {item.note && <dd className="mt-1 text-xs text-muted">{item.note}</dd>}
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label} className="relative flex min-w-0 flex-col bg-surface p-4 transition-colors has-[a:hover]:bg-sunken">
+          <dt className="text-sm text-muted">
+            {item.href ? <Link href={item.href} className="after:absolute after:inset-0">{item.label}</Link> : item.label}
+          </dt>
+          <dd className="order-first font-serif text-2xl font-semibold tabular-nums">{number.format(item.value)}</dd>
+          {item.note && <dd className="mt-1 text-xs text-muted">{item.note}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+type CurrentBook = Awaited<ReturnType<typeof getDashboard>>["currentBooks"][number];
+
+const pagesText = (book: CurrentBook) =>
+  `${number.format(book.pagesRead)}${book.totalPages ? `/${number.format(book.totalPages)}` : ""} trang`;
+
+/** The book to go on with, one press away from the page where reading stopped. */
+function ContinueReading({ book, file }: { book: CurrentBook; file?: BookFile }) {
+  return (
+    <section aria-labelledby="continue" className="flex min-w-0 gap-5 rounded-2xl border border-line bg-linear-to-br from-accent-soft to-surface p-5 sm:gap-7 sm:p-7">
+      <Link href={`/library/${book.id}`} tabIndex={-1} aria-hidden className="book-open w-24 shrink-0 self-start sm:w-36"><BookCover book={book} /></Link>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h2 id="continue" className="font-sans text-sm font-medium text-accent">Đọc tiếp</h2>
+        <Link href={`/library/${book.id}`} className="mt-1 line-clamp-3 font-serif text-xl font-semibold leading-snug [overflow-wrap:anywhere] hover:underline sm:text-2xl">{book.title}</Link>
+        {book.author && <p className="mt-1 truncate text-muted">{book.author}</p>}
+        <div className="mt-auto space-y-3 pt-4">
+          <div className="space-y-1">
+            <ProgressBar value={bookProgress(book)} label={`Tiến độ đọc ${book.title}`} />
+            <p className="text-sm text-muted">{pagesText(book)}</p>
           </div>
-        ))}
-      </dl>
+          {file
+            ? <ButtonLink href={`/library/${book.id}/read`}><BookOpen aria-hidden className="size-4" />{file.lastPage > 1 ? `Đọc từ trang ${file.lastPage}` : book.pagesRead > 0 ? "Đọc tiếp" : "Bắt đầu đọc"}</ButtonLink>
+            : <PdfLink book={book} hasFile={false} />}
+        </div>
+      </div>
     </section>
   );
 }
@@ -48,6 +79,11 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const [today, { timezone }] = await Promise.all([getToday(user.id), getSettings(user.id)]);
   const data = await getDashboard(user.id, today);
+
+  const files = await listBookFiles(user.id, data.currentBooks.map((book) => book.id));
+  // A book that can be opened right away comes before one that still needs its PDF.
+  const current = data.currentBooks.find((book) => files.has(book.id)) ?? data.currentBooks[0];
+  const others = data.currentBooks.filter((book) => book !== current);
 
   if (data.isEmpty) {
     return (
@@ -79,49 +115,35 @@ export default async function DashboardPage() {
         }
       />
       <div className="space-y-8">
-        <Stats
-          title="Đọc sách"
-          items={[
-            { label: "Sách trong thư viện", value: data.reading.books, note: "Mọi trạng thái" },
-            { label: "Đang đọc", value: data.reading.reading },
-            { label: "Đã hoàn thành", value: data.reading.completed },
-            { label: "Muốn đọc", value: data.reading.wantToRead },
-            { label: "Trang đã đọc", value: data.reading.pages, note: "Theo phiên đọc, trang đọc lại chỉ tính một lần" },
-            { label: "Ngày có đọc", value: data.reading.days, note: "Số ngày có ít nhất một phiên đọc" },
-          ]}
-        />
-        <Stats
-          title="Tri thức"
-          items={[
-            { label: "Ghi chú", value: data.knowledge.notes },
-            { label: "Trích dẫn", value: data.knowledge.highlights },
-            { label: "Ghi chú nổi bật", value: data.knowledge.marked, note: "Được yêu thích hoặc ghim" },
-          ]}
-        />
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Sách đang đọc" href="/reading" linkLabel="Xem tất cả">
-            {data.currentBooks.length === 0 ? (
-              <p className="text-muted">Chưa có cuốn nào đang đọc. Chọn một cuốn trong <Link href="/library" className="text-accent underline">thư viện</Link> để bắt đầu.</p>
-            ) : (
-              <ul className="space-y-4">
-                {data.currentBooks.map((book) => (
-                  <li key={book.id} className="space-y-1.5">
-                    <Link href={`/library/${book.id}`} className="font-medium hover:underline [overflow-wrap:anywhere]">{book.title}</Link>
-                    <p className="text-sm text-muted">
-                      {book.author && `${book.author} · `}
-                      {number.format(book.pagesRead)}{book.totalPages ? `/${number.format(book.totalPages)}` : ""} trang
-                    </p>
-                    <ProgressBar value={bookProgress(book)} label={`Tiến độ đọc ${book.title}`} />
-                  </li>
-                ))}
-              </ul>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-4">
+            {current ? <ContinueReading book={current} file={files.get(current.id)} /> : (
+              <EmptyState
+                icon={BookOpen} title="Chưa có cuốn nào đang đọc" description="Chọn một cuốn trong thư viện, mở ra và đọc."
+                action={<ButtonLink href="/library">Chọn sách để đọc</ButtonLink>}
+              />
             )}
-          </Panel>
+            {others.length > 0 && (
+              <Panel title="Cũng đang đọc" href="/reading" linkLabel="Xem tất cả">
+                <ul className="divide-y divide-line">
+                  {others.map((book) => (
+                    <li key={book.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                      <div className="w-10 shrink-0"><BookCover book={book} compact /></div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <Link href={`/library/${book.id}`} className="line-clamp-2 font-medium hover:underline [overflow-wrap:anywhere]">{book.title}</Link>
+                        <p className="text-sm text-muted">{pagesText(book)}</p>
+                      </div>
+                      <PdfLink book={book} hasFile={files.has(book.id)} />
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+          </div>
 
           <Panel title="Mục tiêu đang thực hiện" href="/goals" linkLabel="Quản lý">
             {data.goals.length === 0 ? (
-              <p className="text-muted">Bạn chưa đặt mục tiêu nào đang thực hiện.</p>
+              <p className="text-muted">Chưa có mục tiêu nào. <Link href="/goals" className="text-accent underline">Đặt một mục tiêu vừa sức</Link></p>
             ) : (
               <ul className="space-y-4">
                 {data.goals.map((goal) => (
@@ -144,8 +166,20 @@ export default async function DashboardPage() {
         </div>
 
         <section>
-          <h2 className="mb-3 text-xl font-semibold">Thống kê</h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <h2 className="mb-3 text-xl font-semibold">Hành trình của bạn</h2>
+          <Stats
+            items={[
+              { label: "Sách trong thư viện", value: data.reading.books, href: "/library" },
+              { label: "Muốn đọc", value: data.reading.wantToRead, href: "/library?status=want_to_read" },
+              { label: "Đang đọc", value: data.reading.reading, href: "/reading" },
+              { label: "Đã hoàn thành", value: data.reading.completed, href: "/library?status=completed" },
+              { label: "Trang đã đọc", value: data.reading.pages, href: "/reading", note: "Đọc lại chỉ tính một lần" },
+              { label: "Ngày có đọc", value: data.reading.days, href: "/reading", note: "Có ít nhất một phiên đọc" },
+              { label: "Ghi chú", value: data.knowledge.notes, href: "/vault", note: `${number.format(data.knowledge.marked)} mục yêu thích hoặc ghim` },
+              { label: "Trích dẫn", value: data.knowledge.highlights },
+            ]}
+          />
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <TimeChart
               title="Trang đọc theo ngày" note="30 ngày gần nhất, chỉ tính trang đọc lần đầu" unit="trang"
               points={data.pagesByDay} empty="Chưa có trang mới nào trong 30 ngày qua."

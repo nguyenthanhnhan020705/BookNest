@@ -30,10 +30,12 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 - Khi đọc, pdf.js chỉ lấy những phần cần cho trang đang xem. Mỗi file có id riêng và không đổi nội dung, nên trình duyệt được giữ lại các phần đã tải.
 - `scripts/copy-pdf-assets.mjs` chép worker, font và bộ giải mã ảnh của pdf.js vào `public/pdfjs` trước `dev` và `build`. Dùng bản `legacy` để chạy được trên trình duyệt cũ hơn.
 - `flip-engine.ts` vẽ trang và chạy hiệu ứng lật; React chỉ quản lý thanh công cụ.
-- Trình đọc đo thời gian đọc. Đồng hồ dừng khi tab bị ẩn, khi máy ngủ hoặc sau 5 phút không thao tác (5 phút đó vẫn được tính). Thời gian chưa lưu nằm trong `localStorage` theo từng file, và chỉ vào thống kê, mục tiêu khi người dùng lưu phiên đọc.
-- Trên mỗi trang có một lớp chữ trong suốt của pdf.js (`renderText`) để bôi đen. Đoạn được bôi đen điền vào khung Trích dẫn (`quote-panel.tsx`), chỉ lưu khi người dùng bấm lưu. Trang scan không có lớp này. Kéo chuột trên trang có chữ là bôi đen, không lật trang.
+- Trình đọc đo thời gian đọc. Đồng hồ dừng khi tab bị ẩn, khi máy ngủ hoặc sau 5 phút không thao tác (5 phút đó vẫn được tính). Thời gian chưa lưu nằm trong `localStorage` theo từng file (thay file thì chuyển sang file mới), và chỉ vào thống kê, mục tiêu khi người dùng lưu phiên đọc.
+- Trên mỗi trang có một lớp chữ trong suốt của pdf.js (`renderText`) để bôi đen. Đoạn được bôi đen điền vào khung Trích dẫn (`quote-panel.tsx`), chỉ lưu khi người dùng bấm lưu. Khi khung đang có suy nghĩ hoặc nội dung tự gõ thì hỏi trước khi thay. Trang scan không có lớp này. Kéo chuột trên trang có chữ là bôi đen, không lật trang.
 - Lưu phiên đọc xong thì trình đọc đóng và về trang sách. Nút Ghi phiên đọc chỉ hiện ở sách không có PDF. Phiên cũ sửa và xóa ở lịch sử đọc.
-- `book_files.last_page` chỉ để đọc tiếp. Tiến độ vẫn chỉ đến từ phiên đọc.
+- `book_files.last_page` chỉ để đọc tiếp và được giữ lại khi thay file, tối đa bằng số trang của file mới. Tiến độ vẫn chỉ đến từ phiên đọc.
+- Thêm PDF cho sách chưa có tổng số trang thì lấy số trang của PDF; số đã có không bị ghi đè, và bỏ qua nếu PDF ít trang hơn phần đã ghi nhận. Nếu nhờ đó sách đủ trang thì sách hoàn thành.
+- PDF mở được thì sách Muốn đọc chuyển sang Đang đọc; các trạng thái khác giữ nguyên.
 
 ## Lịch đọc và nhắc nhở
 

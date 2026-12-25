@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, PageHeader, ProgressBar } from "@/components/ui/display";
 import { Pagination } from "@/components/ui/pagination";
-import { Rating } from "@/features/books/book-bits";
 import { DeleteBookButton, StatusSelect } from "@/features/books/book-controls";
 import { BookCover } from "@/features/books/book-cover";
+import { RatingInput } from "@/features/books/rating-input";
 import { loadBook } from "@/features/books/load";
 import { listBookOptions } from "@/features/books/options";
 import { getRelatedContent } from "@/features/books/service";
@@ -65,7 +65,7 @@ export default async function BookPage({ params, searchParams }: Props) {
         <div className="space-y-4">
           <div className="mx-auto max-w-44 lg:max-w-none"><BookCover book={book} /></div>
           <StatusSelect id={book.id} status={book.status} />
-          <Rating value={book.rating} />
+          <RatingInput id={book.id} value={book.rating} />
           <dl className="space-y-2 text-sm">
             {facts.filter(([, value]) => value).map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3">

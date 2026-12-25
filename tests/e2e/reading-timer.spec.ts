@@ -119,8 +119,16 @@ test("lưu lỗi vẫn giữ thời gian", async ({ account: { page } }) => {
   await expect(dialog.getByLabel("Thời lượng (phút)")).toHaveValue("1");
   await expect(page).toHaveURL(`${url}/read`);
   await dialog.getByRole("button", { name: "Đóng" }).click();
+  // Closing the form goes on reading: nothing is lost and the clock runs again by itself.
+  await expect(pause(page)).toBeVisible();
+  await page.clock.runFor(5_000);
+  await expect.poll(() => seconds(page)).toBeGreaterThan(before);
+
+  // A pause chosen by the reader is kept.
+  await pause(page).click();
+  await finish(page).click();
+  await dialog.getByRole("button", { name: "Đóng" }).click();
   await expect(resume(page)).toBeVisible();
-  expect(await seconds(page)).toBe(before);
 });
 
 test("gõ trong ghi chú không lật trang hay đổi chế độ", async ({ account: { page } }) => {
@@ -162,7 +170,12 @@ test("bỏ thời gian đã đo", async ({ account: { page } }) => {
   const url = await openTimedReader(page);
   await page.clock.runFor(125_000);
   await finish(page).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Bỏ thời gian này" }).click();
+  await page.getByRole("button", { name: "Bỏ thời gian này" }).click();
+  const question = page.getByRole("dialog", { name: "Bỏ 2 phút vừa đọc?" });
+  await question.getByRole("button", { name: "Hủy" }).click();
+  await expect(page.getByRole("dialog", { name: "Ghi phiên đọc" })).toBeVisible();
+  await page.getByRole("button", { name: "Bỏ thời gian này" }).click();
+  await question.getByRole("button", { name: "Bỏ thời gian" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(`${url}/read`);
   await expect(pause(page)).toBeVisible();

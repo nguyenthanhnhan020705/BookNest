@@ -25,6 +25,7 @@ export async function requireUser(): Promise<SessionUser> {
 }
 
 export type Settings = Omit<typeof userSettings.$inferSelect, "userId" | "updatedAt">;
+export type LibraryView = Settings["libraryView"];
 
 const DEFAULT_SETTINGS: Settings = {
   timezone: DEFAULT_TIMEZONE,

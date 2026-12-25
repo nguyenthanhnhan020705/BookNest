@@ -54,7 +54,7 @@ export default async function ReadingPage({ searchParams }: { searchParams: Sear
           {reading.map((item) => (
             <li key={item.id} className="min-w-0">
               <Card className="flex h-full gap-4">
-                <div className="w-20 shrink-0 sm:w-24"><BookCover book={item} /></div>
+                <Link href={`/library/${item.id}`} tabIndex={-1} aria-hidden className="book-open w-20 shrink-0 self-start sm:w-24"><BookCover book={item} /></Link>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div>
                     <Link href={`/library/${item.id}`} className="font-serif text-lg font-semibold [overflow-wrap:anywhere] hover:underline">{item.title}</Link>
