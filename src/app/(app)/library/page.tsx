@@ -9,6 +9,8 @@ import { Rating, StatusBadge } from "@/features/books/book-bits";
 import { BookCover } from "@/features/books/book-cover";
 import { BOOK_SORTS, statusSchema, type BookSort } from "@/features/books/schema";
 import { listBooks, listGenres, type Book } from "@/features/books/service";
+import { PdfLink } from "@/features/reader/pdf-link";
+import { listBooksWithFile } from "@/features/reader/service";
 import { listTopics } from "@/features/taxonomy/service";
 import { bookProgress } from "@/lib/intervals";
 import { BOOK_STATUS_LABELS, toOptions } from "@/lib/labels";
@@ -35,6 +37,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
     listGenres(user.id),
     listTopics(user.id),
   ]);
+  const withFile = await listBooksWithFile(user.id, books.items.map((book) => book.id));
   const requestedView = first(params.view);
   const view = requestedView === "grid" || requestedView === "list" ? requestedView : settings.libraryView;
   const filtered = Boolean(q || genre || status || topicId);
@@ -78,7 +81,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
           </nav>
         </>
       )}
-      {books.items.length > 0 && (view === "grid" ? <BookGrid books={books.items} /> : <BookList books={books.items} />)}
+      {books.items.length > 0 && (view === "grid" ? <BookGrid books={books.items} withFile={withFile} /> : <BookList books={books.items} withFile={withFile} />)}
       {books.total === 0 && (filtered ? (
         <EmptyState
           icon={SearchX} title="Không có sách phù hợp" description="Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc."
@@ -87,7 +90,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
       ) : (
         <EmptyState
           icon={Library} title="Thư viện của bạn đang trống"
-          description="Thêm cuốn sách đầu tiên để theo dõi tiến độ, viết nhật ký và lưu trích dẫn."
+          description="Thêm cuốn sách đầu tiên, rồi tải file PDF lên để đọc ngay tại đây, theo dõi tiến độ và lưu trích dẫn."
           action={<ButtonLink href="/library/new">Thêm cuốn sách đầu tiên</ButtonLink>}
         />
       ))}
@@ -96,7 +99,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
   );
 }
 
-function BookGrid({ books }: { books: Book[] }) {
+type ListProps = { books: Book[]; withFile: Set<string> };
+
+function BookGrid({ books, withFile }: ListProps) {
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {books.map((book) => (
@@ -110,13 +115,14 @@ function BookGrid({ books }: { books: Book[] }) {
           {book.status === "reading" && book.totalPages && (
             <div className="mt-2"><ProgressBar value={bookProgress(book)} label={`Tiến độ ${book.title}`} /></div>
           )}
+          <div className="mt-2"><PdfLink book={book} hasFile={withFile.has(book.id)} /></div>
         </li>
       ))}
     </ul>
   );
 }
 
-function BookList({ books }: { books: Book[] }) {
+function BookList({ books, withFile }: ListProps) {
   return (
     <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {books.map((book) => (
@@ -130,6 +136,7 @@ function BookList({ books }: { books: Book[] }) {
             <div className="mt-1 flex flex-wrap items-center gap-2"><StatusBadge status={book.status} /><Rating value={book.rating} /></div>
           </div>
           <div className="hidden w-52 shrink-0 md:block"><ProgressBar value={bookProgress(book)} label={`Tiến độ ${book.title}`} /></div>
+          <PdfLink book={book} hasFile={withFile.has(book.id)} />
         </li>
       ))}
     </ul>

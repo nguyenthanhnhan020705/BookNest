@@ -5,7 +5,7 @@ import { bookFileChunks, bookFiles } from "@/db/schema";
 import { createBook, deleteBook, getBook } from "@/features/books/service";
 import { CHUNK_BYTES, chunkCount, chunkLength, MAX_PDF_BYTES } from "@/features/reader/limits";
 import {
-  deleteBookFile, finishUpload, getBookFile, getChunk, saveChunk, setLastPage, startUpload,
+  deleteBookFile, finishUpload, getBookFile, getChunk, listBooksWithFile, saveChunk, setLastPage, startUpload,
 } from "@/features/reader/service";
 import { NotFoundError, UserError } from "@/lib/errors";
 import { createUser } from "./helpers";
@@ -106,6 +106,16 @@ describe("book files", () => {
     await expect(getChunk(userId, old, 0)).rejects.toThrow(NotFoundError);
     expect(await chunksOf(old)).toEqual([]);
     expect(await chunksOf(abandoned.id)).toEqual([]);
+  });
+
+  it("lists which books have a finished file, for the owner only", async () => {
+    const [a, b] = [await createUser(), await createUser()];
+    const [ready, pending, none] = [await newBook(a), await newBook(a), await newBook(a)];
+    await upload(a, ready, pdf(100));
+    await startUpload(a, pending, info(pdf(100)));
+    expect(await listBooksWithFile(a, [ready, pending, none])).toEqual(new Set([ready]));
+    expect(await listBooksWithFile(b, [ready])).toEqual(new Set());
+    expect(await listBooksWithFile(a, [])).toEqual(new Set());
   });
 
   it("hides files from other accounts", async () => {

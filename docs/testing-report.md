@@ -6,8 +6,8 @@ Chạy ngày 25/12/2026 trên Windows 11, Node.js 26.15, Microsoft Edge.
 
 | Kiểm tra | PGlite | PostgreSQL 17 |
 |---|---|---|
-| Unit và integration (Vitest) | 122/122 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
-| End-to-end (Playwright) | 32/32 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
+| Unit và integration (Vitest) | 123/123 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
+| End-to-end (Playwright) | 33/33 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
 
 ESLint, TypeScript và `next build` đều không lỗi.
 

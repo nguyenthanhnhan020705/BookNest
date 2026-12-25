@@ -5,7 +5,7 @@ Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi t
 ## Tính năng
 
 - Thư viện sách, ảnh bìa, năm trạng thái đọc, tìm kiếm, lọc và sắp xếp
-- Tải PDF lên cho từng cuốn sách và đọc ngay trong app với hiệu ứng lật trang, nhớ trang đang đọc
+- Tải PDF lên cho từng cuốn sách và đọc ngay trong app với hiệu ứng lật trang, nhớ trang đang đọc; mở từ Thư viện, Đang đọc hoặc trang của sách
 - Phiên đọc theo khoảng trang, tự loại phần đọc trùng
 - Sáu loại mục tiêu đọc theo ngày, tuần, tháng, năm
 - Nhật ký đọc và ghi chú Markdown, có bản nháp tự lưu trên trình duyệt

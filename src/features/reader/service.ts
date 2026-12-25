@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type DbOrTx } from "@/db";
 import { bookFileChunks, bookFiles } from "@/db/schema";
@@ -78,6 +78,14 @@ export async function getBookFile(userId: string, bookId: string): Promise<BookF
   }).from(bookFiles)
     .where(and(eq(bookFiles.bookId, bookId), eq(bookFiles.userId, userId), isNotNull(bookFiles.completedAt)));
   return file ?? null;
+}
+
+/** Which of these books can be read, for lists of books. */
+export async function listBooksWithFile(userId: string, bookIds: string[]): Promise<Set<string>> {
+  if (bookIds.length === 0) return new Set();
+  const rows = await db.select({ bookId: bookFiles.bookId }).from(bookFiles)
+    .where(and(eq(bookFiles.userId, userId), inArray(bookFiles.bookId, bookIds), isNotNull(bookFiles.completedAt)));
+  return new Set(rows.map((row) => row.bookId));
 }
 
 export async function getChunk(userId: string, fileId: string, index: number): Promise<Buffer> {

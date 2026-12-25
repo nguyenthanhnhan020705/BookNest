@@ -12,7 +12,7 @@ export default async function NewBookPage() {
   const [topics, genres, today] = await Promise.all([listTopics(user.id), listGenres(user.id), getToday(user.id)]);
   return (
     <>
-      <PageHeader title="Thêm sách" description="Chỉ cần tên sách, những thông tin khác có thể bổ sung sau." />
+      <PageHeader title="Thêm sách" description="Chỉ cần tên sách, những thông tin khác có thể bổ sung sau. Thêm xong, bạn tải file PDF lên ở trang của sách để đọc." />
       <BookForm topics={topics} genres={genres} today={today} />
     </>
   );

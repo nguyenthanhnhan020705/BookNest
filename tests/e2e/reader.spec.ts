@@ -266,8 +266,9 @@ test("phóng to giữ chỗ đang xem và không vẽ lại ở từng nấc", a
   });
   await expect(page.getByText("300%")).toBeVisible();
   const middle = async (number: number) => {
-    const box = (await sheet(page, number).boundingBox())!;
-    return box.x + box.width / 2;
+    // The page is replaced when its redraw is ready; NaN makes the poll measure again.
+    const box = await sheet(page, number).boundingBox();
+    return box ? box.x + box.width / 2 : Number.NaN;
   };
   await expect.poll(async () => Math.abs((await middle(1)) - 640)).toBeLessThan(30);
   await page.waitForTimeout(1000);
@@ -280,4 +281,27 @@ test("phóng to giữ chỗ đang xem và không vẽ lại ở từng nấc", a
   await expect(page.locator("[data-turning]")).toHaveCount(0);
   for (let i = 0; i < 10; i++) await page.getByRole("button", { name: "Phóng to" }).click();
   await expect.poll(async () => Math.abs(((await middle(2)) + (await middle(3))) / 2 - 640)).toBeLessThan(30);
+});
+
+test("thấy nút PDF ở Thư viện và Đang đọc", async ({ account: { page } }) => {
+  await page.goto("/library");
+  await expect(page.getByText("tải file PDF", { exact: false })).toBeVisible();
+  await page.goto("/library/new");
+  await expect(page.getByText("tải file PDF", { exact: false })).toBeVisible();
+
+  const url = await addBook(page, "Sách mới");
+  await page.getByLabel("Trạng thái đọc").selectOption("reading");
+  await expect(page.getByText("Đã đổi trạng thái")).toBeVisible();
+  for (const list of ["/library?view=grid", "/library?view=list", "/reading"]) {
+    await page.goto(list);
+    await page.getByRole("link", { name: "Thêm PDF cho Sách mới" }).click();
+    await expect(page).toHaveURL(url);
+  }
+  await pick(page, makePdf(portrait(2)));
+  await expect(page.getByRole("link", { name: "Đọc sách" })).toBeVisible();
+  for (const list of ["/library?view=grid", "/library?view=list", "/reading"]) {
+    await page.goto(list);
+    await page.getByRole("link", { name: "Đọc PDF Sách mới" }).click();
+    await expect(sheet(page, 1)).toBeVisible();
+  }
 });

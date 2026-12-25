@@ -8,6 +8,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { BookCover } from "@/features/books/book-cover";
 import { listBookOptions } from "@/features/books/options";
 import { listReadingBooks } from "@/features/books/service";
+import { PdfLink } from "@/features/reader/pdf-link";
+import { listBooksWithFile } from "@/features/reader/service";
 import { getLastPages, listSessions } from "@/features/sessions/service";
 import { AddSessionButton } from "@/features/sessions/session-dialog";
 import { SessionList } from "@/features/sessions/session-list";
@@ -34,7 +36,8 @@ export default async function ReadingPage({ searchParams }: { searchParams: Sear
     listBookOptions(user.id),
     getToday(user.id),
   ]);
-  const lastPages = await getLastPages(user.id, reading.map((b) => b.id));
+  const readingIds = reading.map((b) => b.id);
+  const [lastPages, withFile] = await Promise.all([getLastPages(user.id, readingIds), listBooksWithFile(user.id, readingIds)]);
   const filtered = Boolean(from || to || bookId);
 
   return (
@@ -59,7 +62,8 @@ export default async function ReadingPage({ searchParams }: { searchParams: Sear
                   </div>
                   <ProgressBar value={bookProgress(item)} label={`Tiến độ ${item.title}`} />
                   <p className="text-sm text-muted">{item.pagesRead}{item.totalPages ? `/${item.totalPages}` : ""} trang</p>
-                  <div className="mt-auto">
+                  <div className="mt-auto flex flex-wrap items-center gap-2">
+                    <PdfLink book={item} hasFile={withFile.has(item.id)} />
                     <AddSessionButton variant="secondary" today={today} book={{ id: item.id, totalPages: item.totalPages, lastPage: lastPages.get(item.id) }} />
                   </div>
                 </div>
