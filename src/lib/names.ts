@@ -9,3 +9,14 @@ export function cleanName(value: string): string {
 export function normalizeTagName(value: string): string {
   return cleanName(value).toLowerCase();
 }
+
+/** Lowercases and strips Vietnamese diacritics: "Đắc nhân tâm" -> "dac nhan tam". */
+export function normalizeSearch(value: string): string {
+  return stripNul(value)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}

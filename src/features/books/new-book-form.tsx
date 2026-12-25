@@ -2,7 +2,7 @@
 
 import { FileCheck2, FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { ProgressBar } from "@/components/ui/display";
@@ -12,13 +12,14 @@ import { useSubmit } from "@/components/ui/use-submit";
 import { readPdf, sendPdf, uploadMessage, type LocalPdf } from "@/features/reader/upload";
 import { BOOK_STATUS_LABELS, toOptions } from "@/lib/labels";
 import { createBook } from "./actions";
+import { isSameGenre, suggestGenres } from "./genres";
 import { bookSchema } from "./schema";
 
 /** The few things needed to start; the edit page has the rest. */
 export function NewBookForm({ genres }: { genres: string[] }) {
   const router = useRouter();
   const toast = useToast();
-  const genreListId = useId();
+  const [genre, setGenre] = useState("");
   const pdfInput = useRef<HTMLInputElement>(null);
   const [pdfName, setPdfName] = useState<string>();
   const [dragging, setDragging] = useState(false);
@@ -62,14 +63,29 @@ export function NewBookForm({ genres }: { genres: string[] }) {
       <Field label="Tên sách" required error={fieldErrors.title}>
         {(props) => <Input {...props} name="title" maxLength={300} />}
       </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Trạng thái" error={fieldErrors.status}>
-          {(props) => <Select {...props} name="status" options={toOptions(BOOK_STATUS_LABELS)} />}
+      <Field label="Trạng thái" error={fieldErrors.status}>
+        {(props) => <Select {...props} name="status" options={toOptions(BOOK_STATUS_LABELS)} />}
+      </Field>
+      <div className="space-y-3">
+        <Field label="Thể loại" error={fieldErrors.genre} hint="Chọn một gợi ý bên dưới hoặc tự nhập">
+          {(props) => <Input {...props} name="genre" autoComplete="off" value={genre} onChange={(event) => setGenre(event.target.value)} />}
         </Field>
-        <Field label="Thể loại" error={fieldErrors.genre}>
-          {(props) => <Input {...props} name="genre" list={genreListId} />}
-        </Field>
-        <datalist id={genreListId}>{genres.map((genre) => <option key={genre} value={genre} />)}</datalist>
+        <div role="group" aria-label="Gợi ý thể loại" className="flex flex-wrap gap-2">
+          {suggestGenres(genres, genre).map((name) => {
+            const picked = isSameGenre(name, genre);
+            return (
+              <button
+                key={name} type="button" aria-pressed={picked} onClick={() => setGenre(picked ? "" : name)}
+                className={cn(
+                  "min-h-9 max-w-full rounded-full border px-3.5 text-sm transition-colors [overflow-wrap:anywhere]",
+                  picked ? "border-accent bg-accent font-medium text-on-accent" : "border-line-strong bg-surface hover:bg-sunken",
+                )}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <Field label="File PDF" error={fieldErrors.pdf} hint="Tối đa 50 MB. Trang đầu của file được dùng làm bìa sách.">
         {(props) => (

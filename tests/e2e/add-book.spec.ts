@@ -10,7 +10,7 @@ test("thêm sách chỉ với tên, trạng thái, thể loại và PDF; bìa l�
   await expect(form.locator("input:not([type=hidden]), select, textarea")).toHaveCount(4);
   await form.getByLabel("Tên sách").fill("Nhà giả kim");
   await form.getByLabel("Trạng thái").selectOption("reading");
-  await form.getByLabel("Thể loại").fill("Tiểu thuyết");
+  await form.getByLabel("Thể loại", { exact: true }).fill("Tiểu thuyết");
   await form.getByLabel("File PDF").setInputFiles(pdfFile());
   await expect(form.getByText("sach.pdf")).toBeVisible();
   await form.getByRole("button", { name: "Thêm sách" }).click();
@@ -75,4 +75,29 @@ test("vẫn thêm được sách khi người dùng chuyển sang tab khác", as
   await page.getByRole("button", { name: "Thêm sách" }).click();
   await expect(page.getByRole("link", { name: "Đọc sách" })).toBeVisible();
   await expect(page.locator(COVERS)).toBeVisible();
+});
+
+test("chọn thể loại từ gợi ý bên dưới ô nhập", async ({ account: { page } }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/library/new");
+  const genre = page.getByLabel("Thể loại", { exact: true });
+  const suggestions = page.getByRole("group", { name: "Gợi ý thể loại" });
+  await suggestions.getByRole("button", { name: "Tiểu thuyết" }).click();
+  await expect(genre).toHaveValue("Tiểu thuyết");
+  await expect(suggestions.getByRole("button", { name: "Tiểu thuyết" })).toHaveAttribute("aria-pressed", "true");
+  await suggestions.getByRole("button", { name: "Tiểu thuyết" }).click();
+  await expect(genre).toHaveValue("");
+
+  await genre.fill("lich");
+  await expect(suggestions.getByRole("button")).toHaveText(["Lịch sử"]);
+  await suggestions.getByRole("button", { name: "Lịch sử" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  // A genre of one's own is still allowed, and is offered first the next time.
+  await genre.fill("Truyện tranh");
+  await page.getByLabel("Tên sách").fill("Doraemon");
+  await page.getByRole("button", { name: "Thêm sách" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Doraemon" })).toBeVisible();
+  await page.goto("/library/new");
+  await expect(suggestions.getByRole("button").first()).toHaveText("Truyện tranh");
 });

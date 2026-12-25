@@ -1,19 +1,8 @@
 import { and, like, type Column, type SQL } from "drizzle-orm";
 
-import { stripNul } from "./names";
+import { normalizeSearch } from "./names";
 
-export { cleanName, normalizeTagName } from "./names";
-
-/** Lowercases and strips Vietnamese diacritics: "Đắc nhân tâm" -> "dac nhan tam". */
-export function normalizeSearch(value: string): string {
-  return stripNul(value)
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[đĐ]/g, "d")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { cleanName, normalizeSearch, normalizeTagName } from "./names";
 
 export function buildSearchText(...parts: (string | null | undefined)[]): string {
   return normalizeSearch(parts.filter(Boolean).join(" "));
