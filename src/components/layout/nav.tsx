@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookMarked, BookOpen, Library, LayoutDashboard, LogOut, Menu, NotebookPen, Quote, Search, Settings, Share2, Tags, Target, Vault, X,
+  BookMarked, BookOpen, Library, LayoutDashboard, LogOut, Menu, NotebookPen, Search, Settings, Share2, Tags, Target, Vault, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -27,7 +27,6 @@ const GROUPS = [
     title: "Tri thức",
     items: [
       { href: "/vault", label: "Kho tri thức", icon: Vault },
-      { href: "/highlights", label: "Trích dẫn", icon: Quote },
       { href: "/topics", label: "Chủ đề & Thẻ", icon: Tags },
       { href: "/connections", label: "Kết nối tri thức", icon: Share2 },
     ],

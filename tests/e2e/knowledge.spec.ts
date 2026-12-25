@@ -40,17 +40,6 @@ test("ghi chú, thẻ, liên kết hai chiều, tìm không dấu, xóa", async 
   await expect(page.getByText("Bổ trợ nhau")).toHaveCount(0);
 });
 
-test("trích dẫn tách khỏi suy nghĩ cá nhân, có thể không gắn sách", async ({ account: { page } }) => {
-  await page.goto("/highlights/new");
-  await page.getByLabel("Nội dung trích dẫn").fill("Sách là bạn hiền");
-  await page.getByLabel("Suy nghĩ của tôi").fill("Mình đồng ý");
-  await page.getByRole("button", { name: "Lưu trích dẫn" }).click();
-  await expect(page.locator("blockquote")).toContainText("Sách là bạn hiền");
-  await expect(page.locator("blockquote")).not.toContainText("Mình đồng ý");
-  await page.goto("/search?q=khong-ton-tai-xyz");
-  await expect(page.locator("main")).toContainText(/Không/);
-});
-
 test("cảnh báo khi bản nháp cũ hơn nội dung đã lưu ở nơi khác", async ({ account: { page } }) => {
   const note = await addNote(page, "Bản gốc", "Nội dung đầu");
   await page.goto(`${note}/edit`);
@@ -95,11 +84,11 @@ for (const [name, width, height] of [["mobile", 360, 740], ["tablet", 820, 1180]
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${path} tràn ngang`).toBeLessThanOrEqual(0);
     };
-    const lists = ["/dashboard", "/library", "/reading", "/goals", "/journal", "/vault", "/highlights", "/topics", "/connections", "/connections?view=graph", "/search", "/settings"];
+    const lists = ["/dashboard", "/library", "/reading", "/goals", "/journal", "/vault", "/topics", "/connections", "/connections?view=graph", "/search", "/settings"];
     for (const path of lists) await check(path);
     const book = await addBook(page, LONG);
     const note = await addNote(page, LONG, LONG, "Thẻ thử");
-    for (const path of [...lists, book, `${book}/edit`, note, `${note}/edit`, "/library/new", "/library?view=list", "/journal/new", "/highlights/new", `/search?q=${LONG}`]) await check(path);
+    for (const path of [...lists, book, `${book}/edit`, note, `${note}/edit`, "/library/new", "/library?view=list", "/journal/new", `/search?q=${LONG}`]) await check(path);
     if (width < 1024) {
       await page.getByRole("button", { name: "Mở menu" }).click();
       await page.getByRole("link", { name: "Mục tiêu đọc" }).click();

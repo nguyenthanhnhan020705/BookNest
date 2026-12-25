@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { CHUNK_BYTES } from "./limits";
 import type { BookFile } from "./service";
 
@@ -80,6 +80,27 @@ export async function openStoredPdf(file: BookFile, onError: (error: Error) => v
   }
 }
 
+function fitViewport(page: PDFPageProxy, width: number, height: number) {
+  const natural = page.getViewport({ scale: 1 });
+  return page.getViewport({ scale: Math.min(width / natural.width, height / natural.height) });
+}
+
+/**
+ * Invisible text lying exactly over a page drawn at the same size, so that it can be selected.
+ * Null when the page has no text, such as a scan.
+ */
+export async function renderText(pdf: PDFDocumentProxy, page: number, width: number, height: number): Promise<HTMLElement | null> {
+  const [{ TextLayer }, proxy] = await Promise.all([loadPdfjs(), pdf.getPage(page)]);
+  const viewport = fitViewport(proxy, width, height);
+  const layer = document.createElement("div");
+  layer.dataset.textPage = String(page);
+  layer.style.setProperty("--total-scale-factor", String(viewport.scale * proxy.userUnit));
+  layer.style.left = `${(width - viewport.width) / 2}px`;
+  layer.style.top = `${(height - viewport.height) / 2}px`;
+  await new TextLayer({ textContentSource: proxy.streamTextContent(), container: layer, viewport }).render();
+  return layer.textContent?.trim() ? layer : null;
+}
+
 export type PageDrawing = { canvas: Promise<HTMLCanvasElement>; /** Stops the work; `canvas` then rejects. */ cancel: () => void };
 
 /**
@@ -94,8 +115,7 @@ export function renderPage(
   async function draw() {
     const proxy = await pdf.getPage(page);
     if (cancelled) throw new Error("Drawing cancelled");
-    const natural = proxy.getViewport({ scale: 1 });
-    const viewport = proxy.getViewport({ scale: Math.min(width / natural.width, height / natural.height) });
+    const viewport = fitViewport(proxy, width, height);
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(viewport.width));
     canvas.height = Math.max(1, Math.round(viewport.height));

@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import styles from "./flip-book.module.css";
 import { clampPage, firstPage, lastSpread, pagesOf, spreadIndex } from "./paging";
-import { renderPage, type PageDrawing } from "./pdf";
+import { renderPage, renderText, type PageDrawing } from "./pdf";
 
 const TURN_MS = 620;
 /** How long a turn waits for pages that are still being drawn before it shows blank paper. */
@@ -16,6 +16,13 @@ function div(className: string | undefined): HTMLDivElement {
   const element = document.createElement("div");
   element.className = className ?? "";
   return element;
+}
+
+/** Changes a page on screen. Text marked on the old page must not carry over to the new one. */
+function replacePage(slot: HTMLElement, ...content: HTMLElement[]) {
+  const selection = window.getSelection();
+  if (selection && (slot.contains(selection.anchorNode) || slot.contains(selection.focusNode))) selection.removeAllRanges();
+  slot.replaceChildren(...content);
 }
 
 /** Draws the two visible pages and animates sheets of paper between them. */
@@ -175,7 +182,7 @@ export class FlipEngine {
   private show(slot: HTMLElement, page: number | null) {
     const wanted = String(page ?? "");
     // While the same page is redrawn at a new size, the old drawing stays visible.
-    if (slot.dataset.page !== wanted) slot.replaceChildren();
+    if (slot.dataset.page !== wanted) replacePage(slot);
     slot.dataset.page = wanted;
     slot.classList.toggle(styles.empty!, page === null);
     if (page === null) return;
@@ -185,14 +192,27 @@ export class FlipEngine {
       const canvas = this.paper(bitmap);
       canvas.setAttribute("role", "img");
       canvas.setAttribute("aria-label", `Trang ${page}`);
-      slot.replaceChildren(canvas, div(styles.spine));
+      replacePage(slot, canvas, div(styles.spine));
+      void this.addText(slot, page);
     }).catch(() => {
       // Only this page is damaged: the rest of the book can still be read.
       if (slot.dataset.page !== wanted || this.layout !== layout) return;
       const notice = div(styles.notice);
       notice.textContent = `Không hiển thị được trang ${page}`;
-      slot.replaceChildren(notice);
+      replacePage(slot, notice);
     });
+  }
+
+  /** Without it the page can still be read, only not selected. */
+  private async addText(slot: HTMLElement, page: number) {
+    const layout = this.layout!;
+    const text = await renderText(this.pdf, page, layout.width, layout.height).catch(() => null);
+    if (!text || slot.dataset.page !== String(page) || this.layout !== layout) return;
+    // The page may have been shown twice meanwhile.
+    if (slot.querySelector("[data-text-page]")) return;
+    text.classList.add(styles.text!);
+    text.append(div(styles.rest));
+    slot.append(text);
   }
 
   /** The size of the drawing: sharp on dense screens, within what a browser can keep in memory. */

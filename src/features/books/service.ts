@@ -166,7 +166,7 @@ export type RelatedContent = {
   highlights: { id: string; quote: string; page: number | null }[];
 };
 
-/** Exact counts, plus the most recent items of each kind. */
+/** Exact counts, plus the most recent journals and notes. All quotes are included: no other page lists them. */
 export async function getRelatedContent(userId: string, bookId: string): Promise<RelatedContent> {
   const inJournals = and(eq(readingJournals.userId, userId), eq(readingJournals.bookId, bookId));
   const inNotes = and(eq(knowledgeNotes.userId, userId), eq(knowledgeNotes.bookId, bookId));
@@ -181,7 +181,7 @@ export async function getRelatedContent(userId: string, bookId: string): Promise
     db.select({ id: knowledgeNotes.id, title: knowledgeNotes.title, type: knowledgeNotes.type })
       .from(knowledgeNotes).where(inNotes).orderBy(desc(knowledgeNotes.updatedAt)).limit(RELATED_LIMIT),
     db.select({ id: highlights.id, quote: highlights.quote, page: highlights.page })
-      .from(highlights).where(inHighlights).orderBy(desc(highlights.createdAt)).limit(RELATED_LIMIT),
+      .from(highlights).where(inHighlights).orderBy(desc(highlights.createdAt)),
   ]);
   return {
     counts: { sessions, journals, notes, highlights: quotes },

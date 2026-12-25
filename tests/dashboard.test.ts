@@ -64,6 +64,17 @@ describe("dashboard", () => {
     expect(data.goals.map((g) => [g.type, g.current])).toEqual([["pages_per_day", 15]]);
   });
 
+  it("shows an active goal through its last day, and not after", async () => {
+    const userId = await createUser();
+    await db.insert(readingGoals).values([
+      { userId, type: "pages_per_day", target: 30, startsOn: "2026-01-01", endsOn: "2026-03-09" },
+      { userId, type: "minutes_per_day", target: 20, startsOn: "2026-01-01", endsOn: TODAY },
+      { userId, type: "days_per_week", target: 3, startsOn: "2026-01-01" },
+    ]);
+    const { goals } = await getDashboard(userId, TODAY);
+    expect(goals.map((g) => g.type).sort()).toEqual(["days_per_week", "minutes_per_day"]);
+  });
+
   it("builds calendar ranges across a year end", () => {
     expect(lastMonths("2026-03-31")).toEqual([
       "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03",

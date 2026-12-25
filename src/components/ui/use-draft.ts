@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+function removeDraft(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage is blocked, so there is no draft to remove.
+  }
+}
+
 /**
  * Form state that survives navigation and reloads until `clear()` is called after saving.
  * Pass the record's last edit time as `version`: `outdated` is true when a restored draft
@@ -27,7 +35,7 @@ export function useDraft<T extends object>(key: string, initial: T, version = ""
       baseVersion.current = draft.version;
       setRestored(true);
     } catch {
-      localStorage.removeItem(key);
+      removeDraft(key);
     }
   }, [key]);
 
@@ -47,7 +55,7 @@ export function useDraft<T extends object>(key: string, initial: T, version = ""
 
   const clear = useCallback(() => {
     dirty.current = false;
-    localStorage.removeItem(key);
+    removeDraft(key);
     setRestored(false);
     setOutdated(false);
     baseVersion.current = version;

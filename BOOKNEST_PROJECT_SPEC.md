@@ -443,14 +443,14 @@ Lưu lại những câu trích dẫn hoặc đoạn nội dung người dùng mu
 
 - Tạo, xem, chỉnh sửa và xóa trích dẫn.
 - Tìm kiếm nội dung.
-- Lọc theo sách hoặc tags.
+- Xem theo sách (trong trình đọc và trang chi tiết sách) hoặc theo tags.
 - Đánh dấu yêu thích.
 
 ### Quy tắc
 
 - Hiển thị rõ phần trích dẫn và phần bình luận cá nhân.
 - Không tự động biến nội dung trích dẫn thành nội dung của người dùng.
-- Người dùng có thể lưu trích dẫn không gắn với một cuốn sách cụ thể.
+- Trích dẫn mới được tạo ngay trong trình đọc PDF và gắn với cuốn sách đang đọc (chủ dự án chọn 25/12/2026). Không còn trang danh sách và form thêm riêng; trích dẫn cũ không gắn sách vẫn xem, sửa, xóa và tìm kiếm được.
 
 ## 6.9. Topics & Tags — Chủ đề và thẻ
 
@@ -606,12 +606,10 @@ Không cần xây dựng hệ thống cấu hình phức tạp nếu không mang
 
 ### 7.4. Lưu trích dẫn
 
-1. Mở Highlights.
-2. Nhập nội dung trích dẫn.
-3. Chọn sách hoặc nguồn.
-4. Nhập số trang nếu có.
-5. Viết bình luận cá nhân nếu muốn.
-6. Lưu và có thể đánh dấu yêu thích.
+1. Mở sách trong trình đọc PDF.
+2. Bôi đen một đoạn văn; khung Trích dẫn bên cạnh tự điền nội dung, sách và số trang. Trang scan thì gõ tay.
+3. Viết suy nghĩ cá nhân nếu muốn.
+4. Lưu và đọc tiếp. Thêm tags hoặc đánh dấu yêu thích ở trang chi tiết trích dẫn.
 
 ### 7.5. Xem lại hành trình
 

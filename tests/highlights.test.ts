@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { books, highlights, tags } from "@/db/schema";
 import {
-  createHighlight, deleteHighlight, getHighlight, listHighlights, setHighlightFavorite, updateHighlight,
+  createHighlight, deleteHighlight, getHighlight, listBookHighlights, setHighlightFavorite, updateHighlight,
 } from "@/features/highlights/service";
 import { createUser } from "./helpers";
 
@@ -41,27 +41,17 @@ describe("highlights", () => {
     await expect(createHighlight(me, { ...base, bookId: await addBook(me, null), page: "999" })).resolves.toBeTruthy();
   });
 
-  it("filters by text without diacritics, book, tag and favorite", async () => {
-    const bookId = await addBook(me);
-    const a = await createHighlight(me, { ...base, bookId, tags: ["x"] });
-    const b = await createHighlight(me, { ...base, quote: "Khác", comment: "Kỷ luật", source: "Nguyễn Du", isFavorite: true });
-    const [tag] = await db.select().from(tags).where(eq(tags.userId, me));
-    const ids = async (filters: Parameters<typeof listHighlights>[1]) => (await listHighlights(me, filters)).items.map((h) => h.id);
-    expect(await ids({ q: "doc cham" })).toEqual([a.id]);
-    expect(await ids({ q: "ky luat" })).toEqual([b.id]);
-    expect(await ids({ q: "nguyen du" })).toEqual([b.id]);
-    expect(await ids({ q: "%" })).toEqual([]);
-    expect(await ids({ book: bookId })).toEqual([a.id]);
-    expect(await ids({ tag: tag!.id })).toEqual([a.id]);
-    expect(await ids({ favorite: true })).toEqual([b.id]);
-    expect(await ids({ book: "not-an-id" })).toHaveLength(2);
-  });
-
-  it("pages through more than 24 highlights without repeats", async () => {
-    await db.insert(highlights).values(Array.from({ length: 30 }, (_, i) => ({ userId: me, quote: `Câu ${i}`, savedOn: "2026-05-01" })));
-    const [one, two] = [await listHighlights(me, { page: 1 }), await listHighlights(me, { page: 2 })];
-    expect([one.items.length, two.items.length, one.total, one.pageCount]).toEqual([24, 6, 30, 2]);
-    expect(new Set([...one.items, ...two.items].map((h) => h.id)).size).toBe(30);
+  it("lists every quote of one book, newest first", async () => {
+    const [bookId, another] = [await addBook(me), await addBook(me)];
+    await db.insert(highlights).values(Array.from({ length: 30 }, (_, i) => ({
+      userId: me, bookId, quote: `Câu ${i}`, page: i + 1, savedOn: "2026-05-01", createdAt: new Date(2026, 4, 1, 0, i),
+    })));
+    await createHighlight(me, { ...base, bookId: another });
+    await createHighlight(me, base);
+    const found = await listBookHighlights(me, bookId);
+    expect(found).toHaveLength(30);
+    expect(found[0]).toMatchObject({ quote: "Câu 29", page: 30 });
+    expect(await listBookHighlights(other, bookId)).toEqual([]);
   });
 
   it("keeps updatedAt when toggling favorite", async () => {
@@ -83,7 +73,6 @@ describe("highlights", () => {
     await expect(createHighlight(other, { ...base, bookId: await addBook(me) })).rejects.toThrow("không tồn tại");
     await expect(getHighlight(me, "bad-id")).rejects.toThrow("Không tìm thấy");
     await expect(getHighlight(me, randomUUID())).rejects.toThrow("Không tìm thấy");
-    expect((await listHighlights(other)).total).toBe(0);
     expect(await getHighlight(me, id)).toMatchObject({ quote: base.quote, isFavorite: false, tags: [] });
     expect(await db.select().from(tags).where(eq(tags.userId, other))).toEqual([]);
   });

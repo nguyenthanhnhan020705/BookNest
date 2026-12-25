@@ -9,7 +9,7 @@ import { BookSelect, TagInput } from "@/components/ui/pickers";
 import { useDraft } from "@/components/ui/use-draft";
 import { useSubmit } from "@/components/ui/use-submit";
 import type { BookOption } from "@/features/books/options";
-import { createHighlight, updateHighlight } from "./actions";
+import { updateHighlight } from "./actions";
 import { highlightSchema } from "./schema";
 
 export type HighlightFormValues = {
@@ -18,15 +18,15 @@ export type HighlightFormValues = {
 };
 
 export function HighlightForm({ id, version, draftKey, initial, books, tags }: {
-  id?: string; version?: string; draftKey: string; initial: HighlightFormValues; books: BookOption[]; tags: { name: string }[];
+  id: string; version: string; draftKey: string; initial: HighlightFormValues; books: BookOption[]; tags: { name: string }[];
 }) {
   const router = useRouter();
   const { value, update, clear, discard, restored, outdated } = useDraft(draftKey, initial, version);
   const { submit, pending, error, fieldErrors } = useSubmit(
     highlightSchema,
-    (input) => (id ? updateHighlight(id, input) : createHighlight(input)),
+    (input) => updateHighlight(id, input),
     {
-      success: id ? "Đã lưu trích dẫn" : "Đã thêm trích dẫn",
+      success: "Đã lưu trích dẫn",
       onSuccess: (saved) => { clear(); router.push(`/highlights/${saved.id}`); },
     },
   );
@@ -61,7 +61,7 @@ export function HighlightForm({ id, version, draftKey, initial, books, tags }: {
         <FormError>{error}</FormError>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" pending={pending}>{pending ? "Đang lưu…" : "Lưu trích dẫn"}</Button>
-          <ButtonLink variant="secondary" href={id ? `/highlights/${id}` : "/highlights"}>Hủy</ButtonLink>
+          <ButtonLink variant="secondary" href={`/highlights/${id}`}>Hủy</ButtonLink>
         </div>
       </form>
     </Card>

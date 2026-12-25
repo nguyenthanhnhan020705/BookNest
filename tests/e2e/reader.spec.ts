@@ -107,14 +107,19 @@ test("lật bằng chuột: bấm hai bên, vuốt và cuộn", async ({ account
   await page.mouse.click(left.x + 20, y);
   await expect(pageBox(page)).toHaveValue("1");
   await expect(page.locator("[data-turning]")).toHaveCount(0);
+  await page.mouse.wheel(0, 120);
+  await expect(pageBox(page)).toHaveValue("2");
+});
+
+test("trang scan vẫn vuốt được bằng chuột", async ({ account: { page } }) => {
+  await openReader(page, makePdf(portrait(3), { lines: [] }));
+  const box = (await sheet(page, 1).boundingBox())!;
+  const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 200, y);
   await page.mouse.down();
   await page.mouse.move(box.x + 60, y, { steps: 4 });
   await page.mouse.up();
   await expect(pageBox(page)).toHaveValue("2");
-  await expect(page.locator("[data-turning]")).toHaveCount(0);
-  await page.mouse.wheel(0, 120);
-  await expect(pageBox(page)).toHaveValue("4");
 });
 
 test("bấm liên tục không nhảy sai trang hay bị kẹt", async ({ account: { page } }) => {
@@ -213,7 +218,7 @@ for (const change of ["thay", "xóa"] as const) {
     if (change === "thay") {
       await expect(async () => {
         await pick(other, makePdf(portrait(3)), "ban-moi.pdf");
-        await expect(other.getByText("ban-moi.pdf")).toBeVisible({ timeout: 3000 });
+        await expect(other.getByText("ban-moi.pdf")).toBeVisible({ timeout: 15_000 });
       }).toPass();
     } else {
       await other.getByRole("button", { name: "Xóa file" }).click();

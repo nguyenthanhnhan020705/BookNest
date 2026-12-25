@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, Card, PageHeader, ProgressBar } from "@/components/ui/display";
+import { Card, PageHeader, ProgressBar } from "@/components/ui/display";
 import { Pagination } from "@/components/ui/pagination";
 import { Rating } from "@/features/books/book-bits";
 import { DeleteBookButton, StatusSelect } from "@/features/books/book-controls";
@@ -13,8 +13,7 @@ import { listBookOptions } from "@/features/books/options";
 import { getRelatedContent } from "@/features/books/service";
 import { FileCard } from "@/features/reader/file-card";
 import { getBookFile } from "@/features/reader/service";
-import { getLastPages, listSessions } from "@/features/sessions/service";
-import { AddSessionButton } from "@/features/sessions/session-dialog";
+import { listSessions } from "@/features/sessions/service";
 import { SessionList } from "@/features/sessions/session-list";
 import { formatDate } from "@/lib/dates";
 import { bookProgress } from "@/lib/intervals";
@@ -31,9 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params, searchParams }: Props) {
   const { user, book } = await loadBook((await params).id);
-  const [sessions, lastPages, related, bookOptions, today, file] = await Promise.all([
+  const [sessions, related, bookOptions, today, file] = await Promise.all([
     listSessions(user.id, { bookId: book.id, page: parsePage((await searchParams).page) }),
-    getLastPages(user.id, [book.id]),
     getRelatedContent(user.id, book.id),
     listBookOptions(user.id),
     getToday(user.id),
@@ -73,19 +71,11 @@ export default async function BookPage({ params, searchParams }: Props) {
               </div>
             ))}
           </dl>
-          {book.topics.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {book.topics.map((topic) => <Link key={topic.id} href={`/library?topic=${topic.id}`}><Badge tone="accent">{topic.name}</Badge></Link>)}
-            </div>
-          )}
         </div>
         <div className="min-w-0 space-y-6">
           <FileCard bookId={book.id} file={file} />
           <Card className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold">Tiến độ</h2>
-              <AddSessionButton today={today} book={{ id: book.id, totalPages: book.totalPages, lastPage: lastPages.get(book.id) }} />
-            </div>
+            <h2 className="text-xl font-semibold">Tiến độ</h2>
             <ProgressBar value={bookProgress(book)} label="Tiến độ đọc" />
             <p className="text-sm text-muted">
               Đã ghi nhận {book.pagesRead}{book.totalPages ? `/${book.totalPages}` : ""} trang. Trang đọc lại chỉ tính một lần.
@@ -98,15 +88,14 @@ export default async function BookPage({ params, searchParams }: Props) {
           <Card>
             <h2 className="mb-1 text-xl font-semibold">Lịch sử đọc ({counts.sessions})</h2>
             {sessions.total === 0
-              ? <p className="text-muted">Chưa có phiên đọc nào. Ghi lại lần đọc đầu tiên để bắt đầu theo dõi tiến độ.</p>
+              ? <p className="text-muted">Chưa có phiên đọc nào. Mở PDF để đọc, khi bấm Kết thúc và lưu thì phiên đọc sẽ hiện ở đây.</p>
               : <SessionList sessions={sessions.items} books={bookOptions} today={today} />}
             <Pagination page={sessions.page} pageCount={sessions.pageCount} />
           </Card>
-          <Related title="Nhật ký" total={counts.journals} newHref={`/journal/new?bookId=${book.id}`} newLabel="Viết nhật ký"
-            items={related.journals.map((j) => ({ href: `/journal/${j.id}`, text: j.title, meta: formatDate(j.entryDate) }))} />
           <Related title="Ghi chú" total={counts.notes} newHref={`/vault/new?bookId=${book.id}`} newLabel="Tạo ghi chú"
             items={related.notes.map((n) => ({ href: `/vault/${n.id}`, text: n.title, meta: NOTE_TYPE_LABELS[n.type] }))} />
-          <Related title="Trích dẫn" total={counts.highlights} newHref={`/highlights/new?bookId=${book.id}`} newLabel="Lưu trích dẫn"
+          <Related title="Trích dẫn" total={counts.highlights} newHref={file ? `/library/${book.id}/read` : undefined} newLabel="Đọc và trích dẫn"
+            empty={file ? "Bôi đen một đoạn khi đang đọc để lưu trích dẫn." : "Tải PDF của sách lên để lưu trích dẫn ngay khi đọc."}
             items={related.highlights.map((h) => ({ href: `/highlights/${h.id}`, text: `“${excerpt(h.quote, 140)}”`, meta: h.page ? `Trang ${h.page}` : "" }))} />
         </div>
       </div>
@@ -114,16 +103,17 @@ export default async function BookPage({ params, searchParams }: Props) {
   );
 }
 
-function Related({ title, total, items, newHref, newLabel }: {
-  title: string; total: number; items: { href: string; text: string; meta: string }[]; newHref: string; newLabel: string;
+function Related({ title, total, items, newHref, newLabel, empty = "Chưa có nội dung nào gắn với sách này." }: {
+  title: string; total: number; items: { href: string; text: string; meta: string }[];
+  /** Without it nothing can be added from here. */ newHref?: string; newLabel: string; empty?: string;
 }) {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">{title} ({total})</h2>
-        <ButtonLink size="sm" variant="secondary" href={newHref}>{newLabel}</ButtonLink>
+        {newHref && <ButtonLink size="sm" variant="secondary" href={newHref}>{newLabel}</ButtonLink>}
       </div>
-      {total === 0 && <p className="mt-2 text-muted">Chưa có nội dung nào gắn với sách này.</p>}
+      {total === 0 && <p className="mt-2 text-muted">{empty}</p>}
       <ul className="divide-y divide-line">
         {items.map((item) => (
           <li key={item.href} className="py-2">

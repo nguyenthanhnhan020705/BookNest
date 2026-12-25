@@ -21,6 +21,20 @@
 .right .spine { background: linear-gradient(to right, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.06) 3%, transparent 9%); }
 .single .spine { background: none; }
 
+/* The invisible text of a page. pdf.js sets the size, and the custom properties of every piece of text. */
+.text { position: absolute; z-index: 0; overflow: clip; transform-origin: 0 0; line-height: 1; text-align: initial; text-size-adjust: none; forced-color-adjust: none; user-select: text; --scale-round-x: 1px; --scale-round-y: 1px; --text-scale: calc(var(--total-scale-factor) * var(--min-font-size)); }
+.text[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.text[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.text[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
+.text :is(span, br) { position: absolute; z-index: 1; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
+.text span { --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--text-scale) * var(--font-height)); transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(calc(1 / var(--min-font-size))); }
+.text ::selection { color: transparent; background: rgb(196 140 60 / 0.4); }
+.text br::selection { background: transparent; }
+
+/* While text is being marked this covers the gaps, where the browser would otherwise jump to the end of the page. */
+.rest { position: absolute; inset: 100% 0 0; user-select: none; }
+.book[data-marking] .rest { top: 0; }
+
 .leaf { position: absolute; top: 0; width: var(--pw); height: var(--ph); transform-style: preserve-3d; z-index: 1; pointer-events: none; }
 .fromRight { left: var(--pw); transform-origin: left center; }
 .fromLeft { left: 0; transform-origin: right center; }

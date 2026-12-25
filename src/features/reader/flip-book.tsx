@@ -6,6 +6,7 @@ import { cn } from "@/components/ui/cn";
 import styles from "./flip-book.module.css";
 import { FlipEngine } from "./flip-engine";
 import { fitPage } from "./paging";
+import { markedPassage, type Passage } from "./passage";
 
 export type FlipBookHandle = { flip(direction: 1 | -1): void; goTo(page: number): void };
 
@@ -13,14 +14,18 @@ export type FlipBookHandle = { flip(direction: 1 | -1): void; goTo(page: number)
 const MARGIN = 48;
 const SWIPE = 40;
 const WHEEL_STEP = 80;
+/** A mouse may move this far during a click. */
+const JITTER = 3;
+/** Without a mouse button to release, marking text is over when it stops changing. */
+const MARK_MS = 500;
 /** Redrawing pages is slow, so it waits until the size stops changing. Until then the browser scales them. */
 const REDRAW_MS = 150;
 
-/** `initialPage` and `onPageChange` must be stable: a change starts the book over. */
-export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, onPageChange, ref }: {
+/** `initialPage`, `onPageChange` and `onMark` must be stable: a change starts the book over. */
+export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, onPageChange, onMark, ref }: {
   pdf: PDFDocumentProxy; pageCount: number; /** Width / height of a page. */ aspect: number;
   initialPage: number; single: boolean; zoom: number;
-  onPageChange: (page: number) => void; ref: Ref<FlipBookHandle>;
+  onPageChange: (page: number) => void; /** Text was marked on a page. */ onMark: (passage: Passage) => void; ref: Ref<FlipBookHandle>;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -28,7 +33,7 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
   const engine = useRef<FlipEngine>(null);
-  const pressed = useRef<{ x: number; y: number } | null>(null);
+  const pressed = useRef<{ x: number; y: number; onText: boolean; marked: boolean } | null>(null);
   /** The point of the book in the middle of the screen, as fractions of its size. */
   const center = useRef({ x: 0.5, y: 0.5 });
   const [area, setArea] = useState<{ width: number; height: number } | null>(null);
@@ -90,9 +95,52 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
     return () => element.removeEventListener("wheel", onWheel);
   }, [zoom]);
 
+  useEffect(() => {
+    const element = book.current!;
+    let dragging = false;
+    let changed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function report() {
+      if (dragging || !changed) return;
+      changed = false;
+      const passage = markedPassage(element);
+      if (passage) onMark(passage);
+    }
+    function onChange() {
+      changed = true;
+      clearTimeout(timer);
+      timer = setTimeout(report, MARK_MS);
+    }
+    const onDown = (event: globalThis.PointerEvent) => { dragging = event.pointerType === "mouse"; };
+    function onUp() {
+      delete element.dataset.marking;
+      if (!dragging) return;
+      dragging = false;
+      report();
+    }
+    document.addEventListener("selectionchange", onChange);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("selectionchange", onChange);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp);
+    };
+  }, [onMark]);
+
   function rememberCenter() {
     const { scrollLeft, scrollTop, clientWidth, clientHeight, scrollWidth, scrollHeight } = scroller.current!;
     center.current = { x: (scrollLeft + clientWidth / 2) / scrollWidth, y: (scrollTop + clientHeight / 2) / scrollHeight };
+  }
+
+  function press(event: PointerEvent) {
+    pressed.current = event.isPrimary && event.button === 0 ? {
+      x: event.clientX, y: event.clientY,
+      onText: (event.target as HTMLElement).closest("[data-text-page]") !== null, marked: markedPassage(book.current!) !== null,
+    } : null;
   }
 
   function release(event: PointerEvent) {
@@ -100,6 +148,10 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
     pressed.current = null;
     if (!start) return;
     const [dx, dy] = [event.clientX - start.x, event.clientY - start.y];
+    const mouse = event.pointerType === "mouse";
+    // Marking text, or clicking to drop the marks, does not turn the page.
+    if (start.marked || (markedPassage(book.current!) && (!mouse || Math.hypot(dx, dy) > JITTER))) return;
+    if (mouse && start.onText && Math.hypot(dx, dy) > 10) return;
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) return engine.current?.flip(dx < 0 ? 1 : -1);
     if (Math.hypot(dx, dy) > 10) return;
     const box = book.current!.getBoundingClientRect();
@@ -112,7 +164,7 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
         <div
           ref={book} className={cn(styles.book, single && styles.single, zoom > 1 ? styles.collapse : styles.shift)}
           style={{ "--pw": `${size?.width ?? 0}px`, "--ph": `${size?.height ?? 0}px` } as CSSProperties}
-          onPointerDown={(event) => { pressed.current = event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY } : null; }}
+          onPointerDown={press} onMouseDown={() => { book.current!.dataset.marking = ""; }}
           onPointerUp={release} onPointerCancel={() => { pressed.current = null; }}
         >
           <div ref={left} className={cn(styles.slot, styles.left)} />

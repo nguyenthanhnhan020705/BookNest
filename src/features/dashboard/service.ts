@@ -104,7 +104,7 @@ export async function getDashboard(userId: string, today: string) {
     },
     currentBooks: withStatus("reading").slice(0, 4),
     recentNotes,
-    goals: goals.filter((goal) => goal.status === "active"),
+    goals: goals.filter((goal) => goal.status === "active" && (!goal.endsOn || goal.endsOn >= today)),
     pagesByDay: series(lastDays(today), pagesOnDay),
     pagesByMonth: series(lastMonths(today), pagesInMonth),
     finishedByMonth: series(lastMonths(today), finishedInMonth),

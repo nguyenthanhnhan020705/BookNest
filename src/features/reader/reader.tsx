@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Minus, Plus, Quote } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,7 +8,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { FlipBook, type FlipBookHandle } from "./flip-book";
 import { firstPage, lastSpread, pagesOf, spreadIndex } from "./paging";
+import type { Passage } from "./passage";
 import { openStoredPdf } from "./pdf";
+import { QuotePanel, type QuotePanelHandle, type SavedQuote } from "./quote-panel";
 import { ReadingTimer } from "./reading-timer";
 import type { BookFile } from "./service";
 import type { MinutesGoal } from "./timer";
@@ -22,9 +24,10 @@ const A4 = { width: 210, height: 297 };
 
 type Opened = { pdf: PDFDocumentProxy; aspect: number };
 
-export function Reader({ book, file, timezone, minutesGoal }: {
-  book: { id: string; title: string; totalPages: number | null }; file: BookFile;
+export function Reader({ userId, book, file, timezone, minutesGoal, quotes }: {
+  userId: string; book: { id: string; title: string; totalPages: number | null }; file: BookFile;
   timezone: string; /** Today's goal in minutes, if there is one. */ minutesGoal: MinutesGoal | null;
+  /** Saved from this book, newest first. */ quotes: SavedQuote[];
 }) {
   const router = useRouter();
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -36,13 +39,16 @@ export function Reader({ book, file, timezone, minutesGoal }: {
   const [zoom, setZoom] = useState(100);
   /** The form that saves the reading time is open. */
   const [finishing, setFinishing] = useState(false);
+  const [quoting, setQuoting] = useState(false);
   const [singleChosen, setSingleChosen] = useSinglePage();
   const narrow = useNarrowScreen();
   const single = singleChosen || narrow;
   const flipBook = useRef<FlipBookHandle>(null);
+  const quotePanel = useRef<QuotePanelHandle>(null);
   const savePage = useLastPage(file.id);
 
   const onPageChange = useCallback((next: number) => { setPage(next); savePage(next); }, [savePage]);
+  const onMark = useCallback((passage: Passage) => { quotePanel.current?.fill(passage); setQuoting(true); }, []);
 
   useEffect(() => {
     let closed = false;
@@ -80,7 +86,7 @@ export function Reader({ book, file, timezone, minutesGoal }: {
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement;
-      if (target.closest("input")) return;
+      if (target.closest("input, textarea")) return;
       // Space presses a focused button or link.
       if (event.key === " " && target.closest("button, a")) return;
       const action = {
@@ -112,6 +118,9 @@ export function Reader({ book, file, timezone, minutesGoal }: {
           fileId={file.id} book={book} timezone={timezone} goal={minutesGoal} firstPage={shownPage} lastPage={shown.right ?? shownPage}
           ready={ready} finishing={finishing} onFinishing={setFinishing}
         />
+        <Button variant={quoting ? "secondary" : "ghost"} size="icon" className="sm:w-auto sm:px-3" aria-label="Trích dẫn" aria-expanded={quoting} aria-controls="quote-panel" onClick={() => setQuoting(!quoting)}>
+          <Quote aria-hidden className="size-4" /><span className="hidden text-sm sm:inline">Trích dẫn</span>
+        </Button>
         {!narrow && (
           <div role="group" aria-label="Số trang hiển thị" className="flex gap-1 rounded-lg bg-sunken p-1">
             {[true, false].map((value) => (
@@ -131,22 +140,28 @@ export function Reader({ book, file, timezone, minutesGoal }: {
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col">
-        {failed ? (
-          <div role="alert" className="m-auto space-y-4 p-6 text-center">
-            <p className="text-lg font-semibold">Không tải được trang sách.</p>
-            <p className="text-muted">Có thể mạng bị ngắt, hoặc file PDF đã được thay hay xóa.</p>
-            <Button onClick={retry}>Thử lại</Button>
-          </div>
-        ) : opened ? (
-          <FlipBook
-            ref={flipBook} pdf={opened.pdf} aspect={opened.aspect} pageCount={file.pageCount} initialPage={startPage}
-            single={single} zoom={zoom / 100} onPageChange={onPageChange}
-          />
-        ) : (
-          <p role="status" className="m-auto flex items-center gap-2 text-muted"><LoaderCircle aria-hidden className="size-5 animate-spin" />Đang mở sách…</p>
-        )}
-      </main>
+      <div className="relative flex min-h-0 flex-1">
+        <main className="flex min-w-0 flex-1 flex-col">
+          {failed ? (
+            <div role="alert" className="m-auto space-y-4 p-6 text-center">
+              <p className="text-lg font-semibold">Không tải được trang sách.</p>
+              <p className="text-muted">Có thể mạng bị ngắt, hoặc file PDF đã được thay hay xóa.</p>
+              <Button onClick={retry}>Thử lại</Button>
+            </div>
+          ) : opened ? (
+            <FlipBook
+              ref={flipBook} pdf={opened.pdf} aspect={opened.aspect} pageCount={file.pageCount} initialPage={startPage}
+              single={single} zoom={zoom / 100} onPageChange={onPageChange} onMark={onMark}
+            />
+          ) : (
+            <p role="status" className="m-auto flex items-center gap-2 text-muted"><LoaderCircle aria-hidden className="size-5 animate-spin" />Đang mở sách…</p>
+          )}
+        </main>
+        <QuotePanel
+          ref={quotePanel} open={quoting} onClose={() => setQuoting(false)} userId={userId} book={book} timezone={timezone}
+          page={shownPage} quotes={quotes}
+        />
+      </div>
 
       <footer className="flex items-center gap-2 border-t border-line bg-surface px-2 py-2 sm:px-4">
         <Button variant="ghost" size="icon" aria-label="Trang trước" disabled={!ready || spread === 0} onClick={() => flipBook.current?.flip(-1)}><ChevronLeft aria-hidden className="size-5" /></Button>

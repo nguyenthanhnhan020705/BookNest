@@ -21,7 +21,7 @@ export default async function HighlightPage({ params }: { params: Promise<{ id: 
           <>
             <FavoriteToggle highlight={highlight} />
             <ButtonLink variant="secondary" href={`/highlights/${highlight.id}/edit`}><Pencil aria-hidden className="size-4" />Sửa</ButtonLink>
-            <DeleteHighlightButton id={highlight.id} />
+            <DeleteHighlightButton id={highlight.id} bookId={highlight.bookId} />
           </>
         }
       />

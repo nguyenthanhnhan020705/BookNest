@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { Badge, Card } from "@/components/ui/display";
+import { Badge } from "@/components/ui/display";
 import { ToggleButton } from "@/components/ui/toggle-button";
 import { formatDate } from "@/lib/dates";
-import { excerpt } from "@/lib/text";
 import { setHighlightFavorite } from "./actions";
 import type { Highlight } from "./service";
 
@@ -32,27 +31,5 @@ export function TagLinks({ tags }: { tags: Highlight["tags"] }) {
         <li key={tag.id} className="max-w-full"><Link href={`/topics/tags/${tag.id}`}><Badge>#{tag.name}</Badge></Link></li>
       ))}
     </ul>
-  );
-}
-
-export function HighlightCard({ highlight }: { highlight: Highlight }) {
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <blockquote className="min-w-0 border-l-4 border-clay pl-4 font-serif text-lg leading-relaxed [overflow-wrap:anywhere]">
-          <Link className="hover:underline" href={`/highlights/${highlight.id}`}>
-            <span className="line-clamp-6 whitespace-pre-wrap">{highlight.quote}</span>
-          </Link>
-        </blockquote>
-        <FavoriteToggle highlight={highlight} />
-      </div>
-      <Attribution highlight={highlight} />
-      {highlight.comment && (
-        <p className="rounded-lg bg-sunken p-3 text-sm [overflow-wrap:anywhere]">
-          <span className="font-medium">Suy nghĩ của tôi: </span>{excerpt(highlight.comment)}
-        </p>
-      )}
-      <TagLinks tags={highlight.tags} />
-    </Card>
   );
 }

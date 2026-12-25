@@ -10,7 +10,7 @@ Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi t
 - Phiên đọc theo khoảng trang, tự loại phần đọc trùng
 - Sáu loại mục tiêu đọc theo ngày, tuần, tháng, năm
 - Nhật ký đọc và ghi chú Markdown, có bản nháp tự lưu trên trình duyệt
-- Trích dẫn tách riêng với suy nghĩ cá nhân
+- Bôi đen đoạn văn khi đọc PDF để lưu trích dẫn, tách riêng với suy nghĩ cá nhân
 - Chủ đề, thẻ, liên kết hai chiều giữa ghi chú, xem dạng danh sách hoặc đồ thị
 - Tìm kiếm toàn cục, gõ không dấu vẫn ra kết quả
 - Tổng quan bằng số liệu thật; xuất CSV, JSON và gói sao lưu JSON
