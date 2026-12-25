@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, lte, max, min } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, max, min } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { books, readingSessions } from "@/db/schema";
 import { lockBook, type Book } from "@/features/books/service";
@@ -30,6 +30,17 @@ export async function listSessions(
     db.select({ value: count() }).from(readingSessions).where(where),
   ]);
   return toPaged(rows.map((row) => ({ ...row.session, bookTitle: row.bookTitle })), total?.value ?? 0, page);
+}
+
+/** Last page of the most recent session of each book; books without sessions are absent. */
+export async function getLastPages(userId: string, bookIds: string[]): Promise<Map<string, number>> {
+  if (bookIds.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([readingSessions.bookId], { bookId: readingSessions.bookId, endPage: readingSessions.endPage })
+    .from(readingSessions)
+    .where(and(eq(readingSessions.userId, userId), inArray(readingSessions.bookId, bookIds)))
+    .orderBy(readingSessions.bookId, desc(readingSessions.readOn), desc(readingSessions.createdAt));
+  return new Map(rows.map((row) => [row.bookId, row.endPage]));
 }
 
 function parseSession(input: unknown, today: string) {

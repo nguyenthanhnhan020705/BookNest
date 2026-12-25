@@ -7,7 +7,7 @@ Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi t
 - Thêm sách nhanh với tên, trạng thái, thể loại và file PDF; bìa lấy tự động từ trang đầu
 - Thư viện dạng kệ sách, ảnh bìa, năm trạng thái đọc, tìm kiếm, lọc và sắp xếp
 - Tải PDF lên cho từng cuốn sách và đọc ngay trong app với hiệu ứng lật trang, nhớ trang đang đọc; mở từ Thư viện, Đang đọc hoặc trang của sách
-- Phiên đọc được lưu khi kết thúc đọc PDF, tự loại phần trang đọc trùng
+- Phiên đọc được lưu khi kết thúc đọc PDF (sách không có PDF thì tự ghi), tự loại phần trang đọc trùng
 - Sáu loại mục tiêu đọc theo ngày, tuần, tháng, năm
 - Lịch đọc theo giờ và ngày trong tuần, nhắc khi đến giờ hoặc khi lỡ buổi trước (khi app đang mở)
 - Ghi chú Markdown, có bản nháp tự lưu trên trình duyệt

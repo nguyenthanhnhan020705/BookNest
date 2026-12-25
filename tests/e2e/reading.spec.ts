@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { addBook, addNote, expect, expectNotFound, newAccount, test } from "./fixtures";
-import { addBookWithPdf, addSession, submitSession } from "./reader-helpers";
+import { makePdf, portrait } from "./pdf";
+import { addBookWithPdf, addSession, pick, submitSession } from "./reader-helpers";
 
 test("thêm sách, đọc chồng lấn, hoàn thành, dashboard khớp", async ({ account: { page } }) => {
   await page.goto("/dashboard");
@@ -133,4 +134,26 @@ test("tài khoản khác không mở hoặc tìm thấy dữ liệu", async ({ a
   const csv = await page.request.get("/api/export/books?format=csv");
   expect(csv.headers()["content-type"]).toContain("csv");
   expect(await csv.text()).toContain("Bí mật của A");
+});
+
+test("sách không có PDF tự ghi phiên đọc; có PDF thì ghi qua trình đọc", async ({ account: { page } }) => {
+  const url = await addBook(page, "Sách giấy");
+  const add = page.getByRole("button", { name: "Ghi phiên đọc" });
+  await add.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Đến trang").fill("20");
+  await dialog.getByRole("button", { name: "Lưu phiên đọc" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Đã ghi nhận 20/200 trang")).toBeVisible();
+  await page.goto("/reading");
+  await add.click();
+  await expect(dialog.getByLabel("Từ trang")).toHaveValue("21");
+
+  await page.goto(url);
+  await pick(page, makePdf(portrait(2)));
+  await expect(page.getByRole("link", { name: "Đọc sách" })).toBeVisible();
+  await expect(add).toHaveCount(0);
+  await page.goto("/reading");
+  await expect(page.getByRole("link", { name: "Đọc PDF Sách giấy" })).toBeVisible();
+  await expect(add).toHaveCount(0);
 });

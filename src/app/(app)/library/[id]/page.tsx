@@ -13,7 +13,8 @@ import { listBookOptions } from "@/features/books/options";
 import { getRelatedContent } from "@/features/books/service";
 import { FileCard } from "@/features/reader/file-card";
 import { getBookFile } from "@/features/reader/service";
-import { listSessions } from "@/features/sessions/service";
+import { getLastPages, listSessions } from "@/features/sessions/service";
+import { AddSessionButton } from "@/features/sessions/session-dialog";
 import { SessionList } from "@/features/sessions/session-list";
 import { formatDate } from "@/lib/dates";
 import { bookProgress } from "@/lib/intervals";
@@ -30,8 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params, searchParams }: Props) {
   const { user, book } = await loadBook((await params).id);
-  const [sessions, related, bookOptions, today, file] = await Promise.all([
+  const [sessions, lastPages, related, bookOptions, today, file] = await Promise.all([
     listSessions(user.id, { bookId: book.id, page: parsePage((await searchParams).page) }),
+    getLastPages(user.id, [book.id]),
     getRelatedContent(user.id, book.id),
     listBookOptions(user.id),
     getToday(user.id),
@@ -75,7 +77,11 @@ export default async function BookPage({ params, searchParams }: Props) {
         <div className="min-w-0 space-y-6">
           <FileCard bookId={book.id} file={file} />
           <Card className="space-y-4">
-            <h2 className="text-xl font-semibold">Tiến độ</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold">Tiến độ</h2>
+              {/* With a PDF, the reader measures and saves sessions. */}
+              {!file && <AddSessionButton today={today} book={{ id: book.id, totalPages: book.totalPages, lastPage: lastPages.get(book.id) }} />}
+            </div>
             <ProgressBar value={bookProgress(book)} label="Tiến độ đọc" />
             <p className="text-sm text-muted">
               Đã ghi nhận {book.pagesRead}{book.totalPages ? `/${book.totalPages}` : ""} trang. Trang đọc lại chỉ tính một lần.
@@ -88,7 +94,9 @@ export default async function BookPage({ params, searchParams }: Props) {
           <Card>
             <h2 className="mb-1 text-xl font-semibold">Lịch sử đọc ({counts.sessions})</h2>
             {sessions.total === 0
-              ? <p className="text-muted">Chưa có phiên đọc nào. Mở PDF để đọc, khi bấm Kết thúc và lưu thì phiên đọc sẽ hiện ở đây.</p>
+              ? <p className="text-muted">Chưa có phiên đọc nào. {file
+                ? "Mở PDF để đọc, khi bấm Kết thúc và lưu thì phiên đọc sẽ hiện ở đây."
+                : "Đọc sách giấy thì bấm Ghi phiên đọc, hoặc tải PDF lên để đọc ngay trong app."}</p>
               : <SessionList sessions={sessions.items} books={bookOptions} today={today} />}
             <Pagination page={sessions.page} pageCount={sessions.pageCount} />
           </Card>

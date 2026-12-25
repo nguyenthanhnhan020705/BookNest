@@ -285,7 +285,7 @@ Ghi lại các phiên đọc và thể hiện tiến độ của từng cuốn s
 
 ### Thao tác
 
-- Tạo phiên đọc bằng cách đọc PDF trong app: bấm Kết thúc, kiểm tra form điền sẵn và lưu, sau đó app tự về trang sách. Không còn nút ghi phiên đọc riêng (chủ dự án chọn 25/12/2026).
+- Tạo phiên đọc bằng cách đọc PDF trong app: bấm Kết thúc, kiểm tra form điền sẵn và lưu, sau đó app tự về trang sách. Nút Ghi phiên đọc chỉ có ở sách không có PDF, ví dụ sách giấy (chủ dự án chọn 25/12/2026).
 - Chỉnh sửa phiên đọc.
 - Xóa phiên đọc.
 - Xem lịch sử đọc theo sách và theo thời gian.
