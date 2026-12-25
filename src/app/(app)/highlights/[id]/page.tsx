@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/display";
 import { DeleteHighlightButton } from "@/features/highlights/delete-button";
-import { Attribution, FavoriteToggle, TagLinks } from "@/features/highlights/highlight-parts";
+import { Attribution, FavoriteToggle } from "@/features/highlights/highlight-parts";
 import { orNotFound } from "@/features/highlights/load";
 import { getHighlight } from "@/features/highlights/service";
 import { requireUser } from "@/lib/session";
@@ -31,7 +31,6 @@ export default async function HighlightPage({ params }: { params: Promise<{ id: 
             {highlight.quote}
           </blockquote>
           <Attribution highlight={highlight} />
-          <TagLinks tags={highlight.tags} />
         </Card>
         <Card>
           <h2 className="mb-2 text-lg font-semibold">Suy nghĩ của tôi</h2>

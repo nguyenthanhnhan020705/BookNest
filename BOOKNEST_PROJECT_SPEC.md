@@ -66,11 +66,8 @@ BookNest v1.0 cần cung cấp:
 - Thư viện sách cá nhân.
 - Theo dõi tiến độ và lịch sử đọc.
 - Mục tiêu đọc sách.
-- Nhật ký đọc.
 - Kho ghi chú kiến thức cá nhân.
 - Lưu trích dẫn và nội dung tâm đắc.
-- Chủ đề và thẻ phân loại.
-- Liên kết giữa các ghi chú.
 - Tìm kiếm nội dung.
 - Thống kê tổng quan.
 - Xuất dữ liệu cá nhân.
@@ -85,6 +82,8 @@ BookNest v1.0 cần cung cấp:
 - Không bắt buộc thanh toán, đăng ký gói thuê bao hoặc thương mại điện tử.
 - Không phụ thuộc API sách bên ngoài để thực hiện các thao tác quản lý sách cơ bản.
 - Không xây dựng ứng dụng native cho iOS/Android trong phạm vi này.
+- Nhật ký đọc: đã bỏ vì trùng với Kho tri thức (chủ dự án chọn 25/12/2026).
+- Chủ đề & Thẻ và Kết nối tri thức: tạm bỏ, sẽ phát triển sau (chủ dự án chọn 25/12/2026). Mục 6.9 và 6.10 được giữ làm định hướng; các yêu cầu khác nhắc tới chủ đề, thẻ hoặc liên kết ghi chú cũng tạm hoãn theo.
 
 Kiến trúc có thể chuẩn bị để mở rộng AI trong giai đoạn sau, nhưng không được làm tăng độ phức tạp không cần thiết cho v1.0.
 
@@ -145,12 +144,8 @@ Các mục điều hướng chính:
 2. **Thư viện sách (My Library)**
 3. **Đang đọc (Reading Now)**
 4. **Mục tiêu đọc (Reading Goals)**
-5. **Nhật ký đọc (Reading Journal)**
-6. **Kho tri thức (Knowledge Vault)**
-7. **Trích dẫn (Highlights)**
-8. **Chủ đề & Thẻ (Topics & Tags)**
-9. **Kết nối tri thức (Knowledge Connections)**
-10. **Cài đặt (Settings)**
+5. **Kho tri thức (Knowledge Vault)**
+6. **Cài đặt (Settings)**
 
 Tìm kiếm toàn cục nên có thể truy cập thuận tiện từ header hoặc một vị trí điều hướng nhất quán.
 
@@ -290,7 +285,7 @@ Ghi lại các phiên đọc và thể hiện tiến độ của từng cuốn s
 
 ### Thao tác
 
-- Tạo phiên đọc.
+- Tạo phiên đọc bằng cách đọc PDF trong app: bấm Kết thúc, kiểm tra form điền sẵn và lưu, sau đó app tự về trang sách. Không còn nút ghi phiên đọc riêng (chủ dự án chọn 25/12/2026).
 - Chỉnh sửa phiên đọc.
 - Xóa phiên đọc.
 - Xem lịch sử đọc theo sách và theo thời gian.
@@ -327,6 +322,8 @@ Giúp người dùng thiết lập mục tiêu phù hợp với thói quen của
 - Tạm dừng hoặc kết thúc mục tiêu nếu phù hợp.
 - Theo dõi tiến độ.
 - Xem mục tiêu đã đạt và chưa đạt.
+- Đặt lịch đọc: giờ đọc và các ngày trong tuần, bật hoặc tắt.
+- Được nhắc khi đến giờ đọc, và được nhắc vào hôm sau nếu lỡ buổi đọc trước.
 
 ### Quy tắc
 
@@ -335,8 +332,11 @@ Giúp người dùng thiết lập mục tiêu phù hợp với thói quen của
 - Tiến độ được tính từ dữ liệu thực tế.
 - Không tính một hoạt động vào nhiều mục tiêu theo cách gây hiểu nhầm.
 - Cần xử lý đúng múi giờ và ranh giới ngày khi tính mục tiêu theo ngày.
+- Lời nhắc hiện trong app; thông báo trình duyệt là tùy chọn. Cả hai chỉ hoạt động khi BookNest đang mở.
 
 ## 6.6. Reading Journal — Nhật ký đọc
+
+> Đã bỏ khỏi v1.0 (chủ dự án chọn 25/12/2026): dùng Kho tri thức để tự viết. Nhật ký cũ vẫn còn trong database và trong phần xuất dữ liệu.
 
 ### Mục đích
 
@@ -454,6 +454,8 @@ Lưu lại những câu trích dẫn hoặc đoạn nội dung người dùng mu
 
 ## 6.9. Topics & Tags — Chủ đề và thẻ
 
+> Tạm bỏ khỏi v1.0 (chủ dự án chọn 25/12/2026), sẽ phát triển sau. Dữ liệu cũ được giữ.
+
 ### Mục đích
 
 Tạo hệ thống phân loại linh hoạt cho sách và kho tri thức.
@@ -482,6 +484,8 @@ Tạo hệ thống phân loại linh hoạt cho sách và kho tri thức.
 - Cần tránh tạo thẻ trùng chỉ vì khác chữ hoa/chữ thường hoặc khoảng trắng nếu có thể xử lý hợp lý.
 
 ## 6.10. Knowledge Connections — Kết nối tri thức
+
+> Tạm bỏ khỏi v1.0 (chủ dự án chọn 25/12/2026), sẽ phát triển sau. Dữ liệu cũ được giữ.
 
 ### Mục đích
 

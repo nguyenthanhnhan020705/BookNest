@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBook, getBook, setBookStatus } from "@/features/books/service";
-import { createSession, deleteSession, getLastPages, listSessions, updateSession } from "@/features/sessions/service";
+import { createSession, deleteSession, listSessions, updateSession } from "@/features/sessions/service";
 import { NotFoundError } from "@/lib/errors";
 import { bookProgress } from "@/lib/intervals";
 import { createUser } from "./helpers";
@@ -93,7 +93,7 @@ describe("reading sessions", () => {
     expect(await getBook(userId, b)).toMatchObject({ pagesRead: 30, status: "reading" });
   });
 
-  it("lists by book and date, and knows the last page", async () => {
+  it("lists by book and date", async () => {
     const userId = await createUser();
     const [a, b] = [await book(userId), await book(userId)];
     await read(userId, a, 1, 30, "2026-05-31");
@@ -101,7 +101,6 @@ describe("reading sessions", () => {
     await read(userId, b, 1, 5, "2026-06-02");
     expect((await listSessions(userId, { bookId: a })).total).toBe(2);
     expect((await listSessions(userId, { from: "2026-06-01", to: "2026-06-01" })).items.map((s) => s.endPage)).toEqual([12]);
-    expect(await getLastPages(userId, [a, b])).toEqual(new Map([[a, 12], [b, 5]]));
   });
 
   it("isolates accounts", async () => {

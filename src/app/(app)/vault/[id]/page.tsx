@@ -3,10 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, Card, PageHeader } from "@/components/ui/display";
+import { Card, PageHeader } from "@/components/ui/display";
 import { Markdown } from "@/components/ui/markdown";
-import { AddLinkButton, LinkActions } from "@/features/links/link-controls";
-import { listRelated } from "@/features/links/service";
 import { loadNote } from "@/features/notes/load";
 import { DeleteNoteButton, NoteToggles } from "@/features/notes/note-actions";
 import { formatDateTime } from "@/lib/dates";
@@ -32,7 +30,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 
 export default async function NotePage({ params }: Props) {
   const { user, note } = await loadNote((await params).id);
-  const [related, { timezone }] = await Promise.all([listRelated(user.id, note.id), getSettings(user.id)]);
+  const { timezone } = await getSettings(user.id);
   return (
     <>
       <PageHeader
@@ -41,13 +39,13 @@ export default async function NotePage({ params }: Props) {
           <>
             <NoteToggles id={note.id} isFavorite={note.isFavorite} isPinned={note.isPinned} />
             <ButtonLink variant="secondary" href={`/vault/${note.id}/edit`}><Pencil aria-hidden className="size-4" />Sửa</ButtonLink>
-            <DeleteNoteButton id={note.id} title={note.title} linkCount={related.length} />
+            <DeleteNoteButton id={note.id} title={note.title} />
           </>
         }
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card><Markdown>{note.content}</Markdown></Card>
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0">
           <Card>
             <h2 className="mb-3 text-lg font-semibold">Thông tin</h2>
             <dl className="space-y-3 text-sm">
@@ -62,42 +60,9 @@ export default async function NotePage({ params }: Props) {
                   <a className={linkClass} href={note.sourceUrl} target="_blank" rel="noopener noreferrer">{note.sourceUrl}</a>
                 </Detail>
               )}
-              {note.topics.length > 0 && (
-                <Detail label="Chủ đề">
-                  <span className="mt-1 flex flex-wrap gap-1.5">
-                    {note.topics.map((topic) => <Link key={topic.id} href={`/vault?topic=${topic.id}`}><Badge tone="accent">{topic.name}</Badge></Link>)}
-                  </span>
-                </Detail>
-              )}
-              {note.tags.length > 0 && (
-                <Detail label="Thẻ">
-                  <span className="mt-1 flex flex-wrap gap-1.5">
-                    {note.tags.map((tag) => <Link key={tag.id} href={`/vault?tag=${tag.id}`}><Badge>#{tag.name}</Badge></Link>)}
-                  </span>
-                </Detail>
-              )}
               <Detail label="Ngày tạo">{formatDateTime(note.createdAt, timezone)}</Detail>
               <Detail label="Sửa lần cuối">{formatDateTime(note.updatedAt, timezone)}</Detail>
             </dl>
-          </Card>
-          <Card>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Ghi chú liên quan</h2>
-              <AddLinkButton noteId={note.id} />
-            </div>
-            {related.length === 0 && <p className="text-sm text-muted">Chưa có liên kết. Nối ghi chú này với một ý tưởng khác để dễ tìm lại cả hai.</p>}
-            <ul className="divide-y divide-line">
-              {related.map(({ linkId, reason, note: other }) => (
-                <li key={linkId} className="flex items-start justify-between gap-2 py-3">
-                  <div className="min-w-0 text-sm">
-                    <Link className={linkClass} href={`/vault/${other.id}`}>{other.title}</Link>
-                    <p className="text-xs text-muted">{NOTE_TYPE_LABELS[other.type]}</p>
-                    {reason && <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{reason}</p>}
-                  </div>
-                  <LinkActions linkId={linkId} reason={reason} title={other.title} />
-                </li>
-              ))}
-            </ul>
           </Card>
         </div>
       </div>

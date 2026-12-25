@@ -16,17 +16,12 @@ export function NoteToggles({ id, isFavorite, isPinned }: { id: string; isFavori
   );
 }
 
-export function DeleteNoteButton({ id, title, linkCount }: { id: string; title: string; linkCount: number }) {
+export function DeleteNoteButton({ id, title }: { id: string; title: string }) {
   const router = useRouter();
   return (
     <ConfirmDialog
       title="Xóa ghi chú?" confirmLabel="Xóa ghi chú" successMessage="Đã xóa ghi chú"
-      description={
-        <>
-          <p>Ghi chú “{title}” sẽ bị xóa vĩnh viễn.</p>
-          {linkCount > 0 && <p className="mt-2">{linkCount} liên kết của nó cũng bị xóa. Các ghi chú ở đầu kia vẫn được giữ.</p>}
-        </>
-      }
+      description={`Ghi chú “${title}” sẽ bị xóa vĩnh viễn.`}
       onConfirm={() => deleteNoteAction(id)} onDone={() => router.replace("/vault")}
       trigger={(open) => <Button variant="secondary" onClick={open}><Trash2 aria-hidden className="size-4" />Xóa</Button>}
     />

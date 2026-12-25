@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, max, sql, type SQL } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import {
-  books, bookTopics, highlights, knowledgeNotes, readingJournals, readingSessions, topics,
+  books, bookTopics, highlights, knowledgeNotes, readingSessions, topics,
 } from "@/db/schema";
 import { syncTopics } from "@/features/taxonomy/service";
 import { NotFoundError, UserError } from "@/lib/errors";
@@ -109,7 +109,7 @@ export async function createBook(userId: string, input: unknown, today: string):
   const dates = resolveDates(values, null, today);
   return db.transaction(async (tx) => {
     const [book] = await tx.insert(books).values({ ...values, ...dates, userId }).returning({ id: books.id });
-    await syncTopics(userId, { bookId: book!.id }, topicIds, tx);
+    if (topicIds) await syncTopics(userId, { bookId: book!.id }, topicIds, tx);
     return book!;
   });
 }
@@ -135,7 +135,7 @@ export async function updateBook(userId: string, id: string, input: unknown, tod
       }
     }
     await tx.update(books).set({ ...values, ...dates }).where(eq(books.id, id));
-    await syncTopics(userId, { bookId: id }, topicIds, tx);
+    if (topicIds) await syncTopics(userId, { bookId: id }, topicIds, tx);
     return { id };
   });
 }
@@ -160,31 +160,23 @@ export async function deleteBook(userId: string, id: string): Promise<void> {
 const RELATED_LIMIT = 20;
 
 export type RelatedContent = {
-  counts: { sessions: number; journals: number; notes: number; highlights: number };
-  journals: { id: string; title: string; entryDate: string }[];
+  counts: { sessions: number; notes: number; highlights: number };
   notes: { id: string; title: string; type: typeof knowledgeNotes.$inferSelect.type }[];
   highlights: { id: string; quote: string; page: number | null }[];
 };
 
-/** Exact counts, plus the most recent journals and notes. All quotes are included: no other page lists them. */
+/** Exact counts, plus the most recent notes. All quotes are included: no other page lists them. */
 export async function getRelatedContent(userId: string, bookId: string): Promise<RelatedContent> {
-  const inJournals = and(eq(readingJournals.userId, userId), eq(readingJournals.bookId, bookId));
   const inNotes = and(eq(knowledgeNotes.userId, userId), eq(knowledgeNotes.bookId, bookId));
   const inHighlights = and(eq(highlights.userId, userId), eq(highlights.bookId, bookId));
-  const [sessions, journals, notes, quotes, journalItems, noteItems, highlightItems] = await Promise.all([
+  const [sessions, notes, quotes, noteItems, highlightItems] = await Promise.all([
     db.$count(readingSessions, and(eq(readingSessions.userId, userId), eq(readingSessions.bookId, bookId))),
-    db.$count(readingJournals, inJournals),
     db.$count(knowledgeNotes, inNotes),
     db.$count(highlights, inHighlights),
-    db.select({ id: readingJournals.id, title: readingJournals.title, entryDate: readingJournals.entryDate })
-      .from(readingJournals).where(inJournals).orderBy(desc(readingJournals.entryDate)).limit(RELATED_LIMIT),
     db.select({ id: knowledgeNotes.id, title: knowledgeNotes.title, type: knowledgeNotes.type })
       .from(knowledgeNotes).where(inNotes).orderBy(desc(knowledgeNotes.updatedAt)).limit(RELATED_LIMIT),
     db.select({ id: highlights.id, quote: highlights.quote, page: highlights.page })
       .from(highlights).where(inHighlights).orderBy(desc(highlights.createdAt)),
   ]);
-  return {
-    counts: { sessions, journals, notes, highlights: quotes },
-    journals: journalItems, notes: noteItems, highlights: highlightItems,
-  };
+  return { counts: { sessions, notes, highlights: quotes }, notes: noteItems, highlights: highlightItems };
 }

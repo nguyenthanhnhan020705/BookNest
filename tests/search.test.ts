@@ -30,8 +30,8 @@ beforeEach(async () => {
 const totals = async (q: string) => Object.fromEntries((await search(me, q)).map((g) => [g.type, g.total]));
 
 describe("global search", () => {
-  it("finds every kind of content without diacritics, only for this account", async () => {
-    expect(await totals("tam ly")).toEqual({ books: 2, notes: 1, highlights: 1, journals: 1, topics: 1, tags: 1 });
+  it("finds books, notes and quotes without diacritics, only for this account", async () => {
+    expect(await totals("tam ly")).toEqual({ books: 2, notes: 1, highlights: 1 });
     const mine = (await search(me, "tam ly")).flatMap((g) => g.items.map((i) => i.id));
     const theirs = new Set((await search(other, "tam ly")).flatMap((g) => g.items.map((i) => i.id)));
     expect(mine.some((id) => theirs.has(id))).toBe(false);
@@ -56,7 +56,7 @@ describe("global search", () => {
     );
     expect((await search(me, "bài"))[0]).toMatchObject({ type: "notes", total: 30, items: { length: 5 } });
     expect((await search(me, "bài", "notes", 2))[0]!.items).toHaveLength(6);
-    expect(await search(me, "bài", "tags")).toEqual([]);
+    expect(await search(me, "bài", "highlights")).toEqual([]);
   });
 
   it("shows the text around the match", () => {

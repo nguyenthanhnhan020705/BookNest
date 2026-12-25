@@ -15,8 +15,9 @@ export const noteSchema = z.object({
   sourceAuthor: optionalText(200),
   sourceUrl: optionalUrl,
   importance: optionalInt(1, MAX_IMPORTANCE, "Mức độ quan trọng không hợp lệ."),
-  topicIds: idList,
-  tags: tagList,
+  /** Topics and tags are left out by the form for now: a save without them keeps what the note already has. */
+  topicIds: idList.unwrap().optional(),
+  tags: tagList.unwrap().optional(),
 });
 
 export type NoteInput = z.input<typeof noteSchema>;

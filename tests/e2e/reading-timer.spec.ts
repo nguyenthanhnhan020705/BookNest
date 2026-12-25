@@ -1,11 +1,10 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { next, openReader, pageBox, sheet } from "./reader-helpers";
+import { finish, next, openReader, pageBox, sheet } from "./reader-helpers";
 
 const clock = (page: Page) => page.getByRole("timer", { name: "Thời gian đọc" });
 const pause = (page: Page) => page.getByRole("button", { name: "Tạm dừng đồng hồ" });
 const resume = (page: Page) => page.getByRole("button", { name: "Tiếp tục đồng hồ" });
-const finish = (page: Page) => page.getByRole("button", { name: "Kết thúc đọc" });
 
 async function seconds(page: Page): Promise<number> {
   return (await clock(page).innerText()).split(":").reduce((total, part) => total * 60 + Number(part), 0);
@@ -17,6 +16,16 @@ async function openTimedReader(page: Page): Promise<string> {
   await expect(clock(page)).toBeVisible();
   return url;
 }
+
+/** Opens the reader again from the book page. */
+async function reopen(page: Page) {
+  await page.getByRole("link", { name: "Đọc sách" }).click();
+  await expect(pause(page)).toBeEnabled();
+}
+
+const savedTime = (page: Page) => page.evaluate(() => (
+  Object.entries(localStorage).filter(([key]) => key.startsWith("booknest:reader:time:")).map(([, value]) => value as string)
+));
 
 async function addMinutesGoal(page: Page) {
   await page.goto("/goals");
@@ -83,9 +92,13 @@ test("chỉ tính vào mục tiêu sau khi lưu", async ({ account: { page } }) 
   // Pages 2 and 3 are both open.
   await expect(dialog.getByLabel("Đến trang")).toHaveValue("3");
   await dialog.getByRole("button", { name: "Lưu phiên đọc" }).click();
+  await expect(page).toHaveURL(url);
   await expect(page.getByText("Đã lưu phiên đọc")).toBeVisible();
+  await expect(page.getByText("Đã ghi nhận 3/200 trang")).toBeVisible();
+  // Leaving the reader must not store the time again.
+  expect(await savedTime(page)).toEqual([]);
+  await reopen(page);
   expect(await seconds(page)).toBeLessThan(60);
-  await expect(pause(page)).toBeVisible();
   await expect(page.getByText("Hôm nay 2/30 phút")).toBeVisible();
 
   await goals.reload();
@@ -95,7 +108,7 @@ test("chỉ tính vào mục tiêu sau khi lưu", async ({ account: { page } }) 
 });
 
 test("lưu lỗi vẫn giữ thời gian", async ({ account: { page } }) => {
-  await openTimedReader(page);
+  const url = await openTimedReader(page);
   await page.clock.runFor(65_000);
   await finish(page).click();
   const before = await seconds(page);
@@ -104,6 +117,7 @@ test("lưu lỗi vẫn giữ thời gian", async ({ account: { page } }) => {
   await dialog.getByRole("button", { name: "Lưu phiên đọc" }).click();
   await expect(dialog.getByText("Không kết nối được máy chủ.", { exact: false })).toBeVisible();
   await expect(dialog.getByLabel("Thời lượng (phút)")).toHaveValue("1");
+  await expect(page).toHaveURL(`${url}/read`);
   await dialog.getByRole("button", { name: "Đóng" }).click();
   await expect(resume(page)).toBeVisible();
   expect(await seconds(page)).toBe(before);
@@ -150,6 +164,8 @@ test("bỏ thời gian đã đo", async ({ account: { page } }) => {
   await finish(page).click();
   await page.getByRole("dialog").getByRole("button", { name: "Bỏ thời gian này" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(`${url}/read`);
+  await expect(pause(page)).toBeVisible();
   expect(await seconds(page)).toBeLessThan(60);
   await page.goto(url);
   await expect(page.getByText("Đã ghi nhận 0/200 trang")).toBeVisible();
@@ -168,7 +184,7 @@ test("vẫn đọc và đo được khi trình duyệt chặn lưu trữ", async
 });
 
 test("không đóng được form khi đang lưu", async ({ account: { page } }) => {
-  await openTimedReader(page);
+  const url = await openTimedReader(page);
   await page.clock.runFor(65_000);
   await finish(page).click();
   let release = () => {};
@@ -183,12 +199,13 @@ test("không đóng được form khi đang lưu", async ({ account: { page } })
   await dialog.getByRole("button", { name: "Đóng" }).click();
   await expect(dialog).toBeVisible();
   release();
+  await expect(page).toHaveURL(url);
   await expect(page.getByText("Đã lưu phiên đọc")).toBeVisible();
   await expect(dialog).toHaveCount(0);
 });
 
 test("hai tab: giữ phần đọc thêm và báo khi thời gian đã lưu ở tab khác", async ({ account: { page } }) => {
-  await openTimedReader(page);
+  const url = await openTimedReader(page);
   await page.clock.runFor(125_000);
   const store = (ms: number) => page.evaluate((value) => {
     const key = Object.keys(localStorage).find((name) => name.startsWith("booknest:reader:time:"))!;
@@ -199,7 +216,9 @@ test("hai tab: giữ phần đọc thêm và báo khi thời gian đã lưu ở 
   await finish(page).click();
   await store(1_000_000);
   await dialog.getByRole("button", { name: "Lưu phiên đọc" }).click();
+  await expect(page).toHaveURL(url);
   await expect(dialog).toHaveCount(0);
+  await reopen(page);
   expect(await seconds(page)).toBeGreaterThan(800);
 
   await finish(page).click();

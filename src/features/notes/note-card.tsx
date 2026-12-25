@@ -18,8 +18,6 @@ export function NoteCard({ note, timezone }: { note: NoteListItem; timezone: str
       <div className="flex flex-wrap gap-1.5">
         <Badge tone="accent">{NOTE_TYPE_LABELS[note.type]}</Badge>
         {note.importance === 3 && <Badge tone="clay">Quan trọng</Badge>}
-        {note.topics.map((topic) => <Badge key={topic.id}>{topic.name}</Badge>)}
-        {note.tags.map((tag) => <Badge key={tag.id}>#{tag.name}</Badge>)}
       </div>
       <p className="text-xs text-muted [overflow-wrap:anywhere]">
         {note.bookTitle ?? note.sourceTitle ?? SOURCE_TYPE_LABELS[note.sourceType]}, sửa {formatDateTime(note.updatedAt, timezone)}

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import net from "node:net";
 import { expect, newAccount, PASSWORD, test } from "./fixtures";
 
-const PRIVATE = ["/dashboard", "/library", "/reading", "/goals", "/journal", "/vault", "/topics", "/connections", "/search?q=a", "/settings"];
+const PRIVATE = ["/dashboard", "/library", "/reading", "/goals", "/vault", "/search?q=a", "/settings"];
 
 test("khách không vào được trang riêng tư và API", async ({ page, request }) => {
   for (const path of PRIVATE) {

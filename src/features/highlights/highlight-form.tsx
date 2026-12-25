@@ -5,7 +5,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/display";
 import { DraftNotice } from "@/components/ui/draft-notice";
 import { Field, FormError, Input, Textarea } from "@/components/ui/form";
-import { BookSelect, TagInput } from "@/components/ui/pickers";
+import { BookSelect } from "@/components/ui/pickers";
 import { useDraft } from "@/components/ui/use-draft";
 import { useSubmit } from "@/components/ui/use-submit";
 import type { BookOption } from "@/features/books/options";
@@ -14,11 +14,11 @@ import { highlightSchema } from "./schema";
 
 export type HighlightFormValues = {
   quote: string; bookId: string; source: string; page: string; comment: string;
-  savedOn: string; tags: string[]; isFavorite: boolean;
+  savedOn: string; isFavorite: boolean;
 };
 
-export function HighlightForm({ id, version, draftKey, initial, books, tags }: {
-  id: string; version: string; draftKey: string; initial: HighlightFormValues; books: BookOption[]; tags: { name: string }[];
+export function HighlightForm({ id, version, draftKey, initial, books }: {
+  id: string; version: string; draftKey: string; initial: HighlightFormValues; books: BookOption[];
 }) {
   const router = useRouter();
   const { value, update, clear, discard, restored, outdated } = useDraft(draftKey, initial, version);
@@ -33,7 +33,15 @@ export function HighlightForm({ id, version, draftKey, initial, books, tags }: {
 
   return (
     <Card>
-      <form noValidate className="space-y-5" onSubmit={(event) => { event.preventDefault(); void submit({ ...value, bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "" }); }}>
+      <form
+        noValidate className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          // A draft may name a book that has been deleted since. One from before tags were hidden still
+          // holds a copy of them, which must not replace what the quote has now.
+          void submit({ ...value, bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "", tags: undefined });
+        }}
+      >
         <DraftNotice show={restored} outdated={outdated} onDiscard={discard} />
         <Field label="Nội dung trích dẫn" required error={fieldErrors.quote} hint="Chép nguyên văn từ nguồn">
           {(props) => <Textarea {...props} rows={6} className="font-serif" value={value.quote} onChange={(e) => update({ quote: e.target.value })} />}
@@ -53,7 +61,6 @@ export function HighlightForm({ id, version, draftKey, initial, books, tags }: {
             {(props) => <Input {...props} type="date" value={value.savedOn} onChange={(e) => update({ savedOn: e.target.value })} />}
           </Field>
         </div>
-        <TagInput value={value.tags} onChange={(next) => update({ tags: next })} suggestions={tags} error={fieldErrors.tags} />
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-accent" checked={value.isFavorite} onChange={(e) => update({ isFavorite: e.target.checked })} />
           Đánh dấu yêu thích

@@ -25,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         <PageHeader title="Tìm kiếm" />
         <EmptyState
           icon={Search} title="Bạn muốn tìm gì?"
-          description="Nhập từ khóa vào ô tìm kiếm phía trên để tìm sách, tác giả, ghi chú, trích dẫn, nhật ký, chủ đề và thẻ. Không cần gõ dấu."
+          description="Nhập từ khóa vào ô tìm kiếm phía trên để tìm sách, tác giả, ghi chú và trích dẫn. Không cần gõ dấu."
         />
       </>
     );

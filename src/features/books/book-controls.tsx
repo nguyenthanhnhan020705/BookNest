@@ -59,8 +59,8 @@ export function DeleteBookButton({ id, title, counts }: { id: string; title: str
         <div className="space-y-2">
           <p><strong className="text-ink">Bị xóa vĩnh viễn:</strong> thông tin sách, ảnh bìa, file PDF và {counts.sessions} phiên đọc.</p>
           <p>
-            <strong className="text-ink">Được giữ lại</strong> nhưng không còn gắn với sách: {counts.journals} nhật ký,{" "}
-            {counts.notes} ghi chú, {counts.highlights} trích dẫn.
+            <strong className="text-ink">Được giữ lại</strong> nhưng không còn gắn với sách: {counts.notes} ghi chú,{" "}
+            {counts.highlights} trích dẫn.
           </p>
         </div>
       )}

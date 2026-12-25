@@ -12,12 +12,10 @@ import { listBooks, listGenres, type Book } from "@/features/books/service";
 import { MissingCovers } from "@/features/reader/missing-covers";
 import { PdfLink } from "@/features/reader/pdf-link";
 import { listBookFiles, type BookFile } from "@/features/reader/service";
-import { listTopics } from "@/features/taxonomy/service";
 import { bookProgress } from "@/lib/intervals";
 import { BOOK_STATUS_LABELS, toOptions } from "@/lib/labels";
 import { first, parsePage, type SearchParams } from "@/lib/paging";
 import { getSettings, requireUser } from "@/lib/session";
-import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Thư viện sách" };
 
@@ -27,26 +25,23 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
   const q = first(params.q);
   const genre = first(params.genre);
   const status = statusSchema.safeParse(first(params.status)).data;
-  const topic = first(params.topic);
-  const topicId = isUuid(topic) ? topic : undefined;
   const sortParam = first(params.sort) ?? "";
   const sort: BookSort = Object.hasOwn(BOOK_SORTS, sortParam) ? (sortParam as BookSort) : "created";
 
-  const [settings, books, genres, topics] = await Promise.all([
+  const [settings, books, genres] = await Promise.all([
     getSettings(user.id),
-    listBooks(user.id, { q, genre, status, topicId, sort, page: parsePage(params.page) }),
+    listBooks(user.id, { q, genre, status, sort, page: parsePage(params.page) }),
     listGenres(user.id),
-    listTopics(user.id),
   ]);
   const files = await listBookFiles(user.id, books.items.map((book) => book.id));
   const withoutCover = books.items.flatMap((book) => (book.coverUpdatedAt ? [] : files.get(book.id) ?? []));
   const requestedView = first(params.view);
   const view = requestedView === "grid" || requestedView === "list" ? requestedView : settings.libraryView;
-  const filtered = Boolean(q || genre || status || topicId);
+  const filtered = Boolean(q || genre || status);
 
   const viewHref = (next: string) => {
     const query = new URLSearchParams();
-    for (const key of ["q", "genre", "status", "topic", "sort", "page"]) {
+    for (const key of ["q", "genre", "status", "sort", "page"]) {
       const value = first(params[key]);
       if (value) query.set(key, value);
     }
@@ -67,9 +62,6 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
             selects={[
               { name: "status", label: "Trạng thái", all: "Tất cả", options: toOptions(BOOK_STATUS_LABELS) },
               { name: "genre", label: "Thể loại", all: "Tất cả", options: genres.map((g) => ({ value: g, label: g })) },
-              ...(topics.length > 0
-                ? [{ name: "topic", label: "Chủ đề", all: "Tất cả", options: topics.map((t) => ({ value: t.id, label: t.name })) }]
-                : []),
               { name: "sort", label: "Sắp xếp theo", defaultValue: "created", options: toOptions(BOOK_SORTS) },
             ]}
           />

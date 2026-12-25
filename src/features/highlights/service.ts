@@ -68,7 +68,7 @@ export function createHighlight(userId: string, input: unknown): Promise<{ id: s
   return db.transaction(async (tx) => {
     const { tagNames, values } = await prepare(userId, input, tx);
     const [row] = await tx.insert(highlights).values({ ...values, userId }).returning({ id: highlights.id });
-    await syncTags(userId, { highlightId: row!.id }, tagNames, tx);
+    if (tagNames) await syncTags(userId, { highlightId: row!.id }, tagNames, tx);
     return row!;
   });
 }
@@ -79,7 +79,7 @@ export function updateHighlight(userId: string, id: string, input: unknown): Pro
     const [row] = await tx.update(highlights).set(values)
       .where(and(eq(highlights.id, id), eq(highlights.userId, userId))).returning({ id: highlights.id });
     if (!row) throw new NotFoundError();
-    await syncTags(userId, { highlightId: id }, tagNames, tx);
+    if (tagNames) await syncTags(userId, { highlightId: id }, tagNames, tx);
     return row;
   });
 }

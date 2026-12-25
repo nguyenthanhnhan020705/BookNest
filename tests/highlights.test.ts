@@ -32,6 +32,12 @@ describe("highlights", () => {
     expect(await db.select().from(tags).where(eq(tags.userId, me))).toHaveLength(2);
   });
 
+  it("keeps the tags of a quote when an edit does not mention them", async () => {
+    const { id } = await createHighlight(me, { ...base, tags: ["Đọc"] });
+    await updateHighlight(me, id, { ...base, quote: "Mới", tags: undefined });
+    expect(await getHighlight(me, id)).toMatchObject({ quote: "Mới", tags: [{ name: "Đọc" }] });
+  });
+
   it("requires a quote and a page inside the book", async () => {
     const bookId = await addBook(me);
     await expect(createHighlight(me, { ...base, quote: "  " })).rejects.toThrow();

@@ -24,14 +24,22 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
   /** The time the open form is about; another tab may add more meanwhile. */
   const [taken, setTaken] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  /** Saved, and on the way to the book page. */
+  const [leaving, setLeaving] = useState(false);
   const today = todayIn(timezone);
   const minutes = goal && minutesToday(goal, reading, today);
 
   function startOver() {
     take(taken);
-    setSaving(false);
     setPaused(false);
     onFinishing(false);
+  }
+
+  /** `finishing` stays true, so the clock cannot run again before the reader is gone. */
+  function leave() {
+    setLeaving(true);
+    take(taken);
+    router.replace(`/library/${book.id}`);
   }
 
   return (
@@ -50,14 +58,18 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
           {minutes >= goal.target ? `Đã đủ ${goal.target} phút` : `Hôm nay ${minutes}/${goal.target} phút`}
         </span>
       )}
-      <Dialog open={finishing} onClose={() => { if (!saving) onFinishing(false); }} title="Ghi phiên đọc">
-        {isGone(reading, taken) && (
-          <p role="alert" className="mb-4 text-sm text-danger">Thời gian này đã được lưu hoặc bỏ ở tab khác. Lưu lần nữa sẽ bị tính hai lần.</p>
+      <Dialog open={finishing} onClose={() => { if (!saving && !leaving) onFinishing(false); }} title="Ghi phiên đọc">
+        {leaving ? <p role="status" className="text-muted">Đang về trang sách…</p> : (
+          <>
+            {isGone(reading, taken) && (
+              <p role="alert" className="mb-4 text-sm text-danger">Thời gian này đã được lưu hoặc bỏ ở tab khác. Lưu lần nữa sẽ bị tính hai lần.</p>
+            )}
+            <SessionForm
+              today={today} book={book} draft={toDraft(taken, { today, page: lastPage, totalPages: book.totalPages })}
+              onPendingChange={setSaving} onDiscard={startOver} onSaved={leave}
+            />
+          </>
         )}
-        <SessionForm
-          today={today} book={book} draft={toDraft(taken, { today, page: lastPage, totalPages: book.totalPages })}
-          onPendingChange={setSaving} onDiscard={startOver} onSaved={() => { startOver(); router.refresh(); }}
-        />
       </Dialog>
     </div>
   );

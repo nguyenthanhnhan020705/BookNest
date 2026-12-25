@@ -80,13 +80,23 @@ describe("books", () => {
     await db.insert(knowledgeNotes).values({ userId, bookId, title: "N", content: "x" });
     await db.insert(readingJournals).values({ userId, bookId, title: "J", content: "x", entryDate: TODAY });
     await db.insert(highlights).values({ userId, bookId, quote: "Q", savedOn: TODAY });
-    expect((await getRelatedContent(userId, bookId)).counts).toEqual({ sessions: 1, journals: 1, notes: 1, highlights: 1 });
+    expect((await getRelatedContent(userId, bookId)).counts).toEqual({ sessions: 1, notes: 1, highlights: 1 });
     await deleteBook(userId, bookId);
     expect(await db.select().from(readingSessions).where(eq(readingSessions.userId, userId))).toEqual([]);
     for (const table of [knowledgeNotes, readingJournals, highlights]) {
       const rows = await db.select({ bookId: table.bookId }).from(table).where(eq(table.userId, userId));
       expect(rows).toEqual([{ bookId: null }]);
     }
+  });
+
+  it("keeps the topics of a book when an edit does not mention them", async () => {
+    const userId = await createUser();
+    const [topic] = await db.insert(topics).values({ userId, name: "T", normalizedName: "t" }).returning();
+    const id = await add(userId, { title: "A", topicIds: [topic!.id] });
+    await updateBook(userId, id, { title: "B" }, TODAY);
+    expect(await getBook(userId, id)).toMatchObject({ title: "B", topics: [{ id: topic!.id }] });
+    await updateBook(userId, id, { title: "B", topicIds: [] }, TODAY);
+    expect((await getBook(userId, id)).topics).toEqual([]);
   });
 
   it("isolates accounts", async () => {

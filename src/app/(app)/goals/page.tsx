@@ -2,6 +2,8 @@ import { Check, Target, X } from "lucide-react";
 import type { Metadata } from "next";
 import { Badge, Card, EmptyState, PageHeader, ProgressBar } from "@/components/ui/display";
 import { GoalActions, NewGoalButton, type GoalFormValues } from "@/features/goals/components";
+import { ScheduleCard } from "@/features/goals/schedule-card";
+import { getSchedule } from "@/features/goals/schedule-service";
 import { listGoalsWithHistory, type GoalWithHistory } from "@/features/goals/service";
 import { formatDate } from "@/lib/dates";
 import { GOAL_STATUS_LABELS, GOAL_TYPE_LABELS, GOAL_UNITS, type GoalType } from "@/lib/labels";
@@ -71,7 +73,7 @@ function GoalCard({ goal, today }: { goal: GoalWithHistory; today: string }) {
 export default async function GoalsPage() {
   const user = await requireUser();
   const [settings, today] = await Promise.all([getSettings(user.id), getToday(user.id)]);
-  const goals = await listGoalsWithHistory(user.id, today);
+  const [goals, schedule] = await Promise.all([listGoalsWithHistory(user.id, today), getSchedule(user.id)]);
   const initial: Omit<GoalFormValues, "startsOn"> = {
     type: settings.defaultGoalType ?? "books_per_year",
     target: settings.defaultGoalTarget ? String(settings.defaultGoalTarget) : "",
@@ -92,6 +94,7 @@ export default async function GoalsPage() {
         title="Mục tiêu đọc" description="Tiến độ được tính từ sách và phiên đọc bạn đã ghi."
         actions={<NewGoalButton initial={initial} today={today} />}
       />
+      <ScheduleCard schedule={schedule} />
       {goals.length === 0 && (
         <EmptyState
           icon={Target} title="Bạn chưa đặt mục tiêu nào"

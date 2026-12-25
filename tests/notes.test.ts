@@ -35,6 +35,14 @@ describe("notes", () => {
     await expect(getNote(userId, id)).rejects.toThrow("Không tìm thấy");
   });
 
+  it("keeps the topics and tags of a note when an edit does not mention them", async () => {
+    const userId = await createUser();
+    const topicId = await addTopic(userId, "Tâm lý");
+    const { id } = await createNote(userId, input({ topicIds: [topicId], tags: ["nhỏ"] }));
+    await updateNote(userId, id, input({ title: "Mới", topicIds: undefined, tags: undefined }));
+    expect(await getNote(userId, id)).toMatchObject({ title: "Mới", topics: [{ id: topicId }], tags: [{ name: "nhỏ" }] });
+  });
+
   it("rejects invalid input", async () => {
     const userId = await createUser();
     await expect(createNote(userId, input({ title: "  " }))).rejects.toThrow("Vui lòng nhập tiêu đề.");

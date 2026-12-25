@@ -95,7 +95,6 @@ export default async function DashboardPage() {
           items={[
             { label: "Ghi chú", value: data.knowledge.notes },
             { label: "Trích dẫn", value: data.knowledge.highlights },
-            { label: "Chủ đề", value: data.knowledge.topics },
             { label: "Ghi chú nổi bật", value: data.knowledge.marked, note: "Được yêu thích hoặc ghim" },
           ]}
         />

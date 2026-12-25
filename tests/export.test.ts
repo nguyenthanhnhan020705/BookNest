@@ -4,6 +4,7 @@ import { books, knowledgeNotes } from "@/db/schema";
 import { toCsv } from "@/features/export/csv";
 import { DATASETS } from "@/features/export/datasets";
 import { getBackup, getDataset, getDatasetCsv } from "@/features/export/service";
+import { saveSchedule } from "@/features/goals/schedule-service";
 import { seedUser } from "../scripts/seed";
 import { createUser } from "./helpers";
 
@@ -46,6 +47,17 @@ describe("export", () => {
     for (const link of backup.data.links) expect(noteIds.has(link.noteAId) && noteIds.has(link.noteBId)).toBe(true);
 
     expect((await getDataset(other, "books")).map((b) => b.title)).toEqual(["Bí mật của người khác"]);
+  });
+
+  it("includes only the account's own reading schedule, without its user id", async () => {
+    const [userId, other] = [await createUser(), await createUser()];
+    await saveSchedule(userId, { readAt: "20:30", weekdays: [1, 3], enabled: true }, "2026-03-10");
+    const { readingSchedule } = await getBackup(userId);
+    expect(readingSchedule).toEqual({
+      readAt: "20:30", weekdays: [1, 3], enabled: true, startsOn: "2026-03-10",
+      createdAt: expect.any(Date), updatedAt: expect.any(Date),
+    });
+    expect((await getBackup(other)).readingSchedule).toBeNull();
   });
 
   it("exports headers for an empty account", async () => {

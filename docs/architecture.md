@@ -32,7 +32,18 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 - `flip-engine.ts` vẽ trang và chạy hiệu ứng lật; React chỉ quản lý thanh công cụ.
 - Trình đọc đo thời gian đọc. Đồng hồ dừng khi tab bị ẩn, khi máy ngủ hoặc sau 5 phút không thao tác (5 phút đó vẫn được tính). Thời gian chưa lưu nằm trong `localStorage` theo từng file, và chỉ vào thống kê, mục tiêu khi người dùng lưu phiên đọc.
 - Trên mỗi trang có một lớp chữ trong suốt của pdf.js (`renderText`) để bôi đen. Đoạn được bôi đen điền vào khung Trích dẫn (`quote-panel.tsx`), chỉ lưu khi người dùng bấm lưu. Trang scan không có lớp này. Kéo chuột trên trang có chữ là bôi đen, không lật trang.
+- Lưu phiên đọc xong thì trình đọc đóng và về trang sách. Đây là cách duy nhất để tạo phiên đọc; phiên cũ sửa và xóa ở lịch sử đọc.
 - `book_files.last_page` chỉ để đọc tiếp. Tiến độ vẫn chỉ đến từ phiên đọc.
+
+## Lịch đọc và nhắc nhở
+
+- `reading_schedules` giữ một lịch cho mỗi người dùng: giờ đọc, các ngày trong tuần, bật/tắt. `schedule-reminder.ts` quyết định có nhắc hay không; đã có phiên đọc hôm nay thì không nhắc.
+- **Lỡ buổi:** ngày gần nhất trong lịch trước hôm nay mà từ đó tới nay chưa có phiên đọc nào. Chỉ tính từ `starts_on`; đổi giờ, đổi ngày hoặc bật lại lịch thì `starts_on` về hôm nay.
+- Thanh nhắc nằm trong khung trang đã đăng nhập, không hiện trong trình đọc PDF. Trình duyệt tự xem giờ, nên lời nhắc và thông báo trình duyệt chỉ có khi BookNest đang mở. Việc đã ẩn hoặc đã thông báo được nhớ trong `localStorage`.
+
+## Tính năng đang ẩn
+
+Nhật ký đọc đã bỏ; Chủ đề & Thẻ và Kết nối tri thức tạm bỏ. Bảng dữ liệu, `features/taxonomy`, `features/links` và phần xuất dữ liệu vẫn giữ. Form sách, ghi chú và trích dẫn không gửi `topicIds`, `tags`; service hiểu là giữ nguyên, còn gửi mảng rỗng là xóa hết.
 
 ## Quy tắc tính toán
 
@@ -59,4 +70,6 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 - `LIKE '%từ%'` quét dữ liệu của một người dùng. Đủ nhanh cho kho cá nhân; nếu một tài khoản có hàng chục nghìn ghi chú thì nên thêm `pg_trgm`.
 - Tìm kiếm khớp chuỗi con, không xếp hạng theo mức độ liên quan.
 - PDF tối đa 50 MB mỗi file; chưa có giới hạn tổng cho mỗi tài khoản. Nếu dữ liệu lớn, nên chuyển sang dịch vụ lưu file.
+- Sách không có PDF không ghi được phiên đọc mới, chỉ đổi được trạng thái.
+- Không nhắc được khi đã đóng app. Trên Android chỉ có lời nhắc trong app. Đang đọc mà chưa lưu phiên thì tab khác vẫn có thể nhắc.
 - Email chưa được xác minh khi đăng ký.

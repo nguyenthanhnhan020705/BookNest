@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, or } from "drizzle-orm";
 import { db } from "@/db";
-import { books, highlights, knowledgeNotes, readingJournals, readingSessions, topics } from "@/db/schema";
+import { books, highlights, knowledgeNotes, readingSessions } from "@/db/schema";
 import { listGoalsWithProgress } from "@/features/goals/service";
 import { addDays, startOfMonth } from "@/lib/dates";
 import { newPagesByDate } from "@/lib/intervals";
@@ -51,7 +51,7 @@ export function genreDistribution(genres: (string | null)[]): Point[] {
 }
 
 export async function getDashboard(userId: string, today: string) {
-  const [allBooks, sessions, [notes], [marked], [quotes], [journals], [topicCount], recentNotes, goals] = await Promise.all([
+  const [allBooks, sessions, [notes], [marked], [quotes], recentNotes, goals] = await Promise.all([
     db.select({
       id: books.id, title: books.title, author: books.author, status: books.status, genre: books.genre,
       pagesRead: books.pagesRead, totalPages: books.totalPages, finishedOn: books.finishedOn,
@@ -64,8 +64,6 @@ export async function getDashboard(userId: string, today: string) {
     db.select({ total: count() }).from(knowledgeNotes)
       .where(and(eq(knowledgeNotes.userId, userId), or(knowledgeNotes.isFavorite, knowledgeNotes.isPinned))),
     db.select({ total: count() }).from(highlights).where(eq(highlights.userId, userId)),
-    db.select({ total: count() }).from(readingJournals).where(eq(readingJournals.userId, userId)),
-    db.select({ total: count() }).from(topics).where(eq(topics.userId, userId)),
     db.select({
       id: knowledgeNotes.id, title: knowledgeNotes.title, type: knowledgeNotes.type, updatedAt: knowledgeNotes.updatedAt,
     }).from(knowledgeNotes).where(eq(knowledgeNotes.userId, userId))
@@ -90,7 +88,7 @@ export async function getDashboard(userId: string, today: string) {
   const totalNotes = notes?.total ?? 0;
   const totalHighlights = quotes?.total ?? 0;
   return {
-    isEmpty: allBooks.length + totalNotes + totalHighlights + (journals?.total ?? 0) === 0,
+    isEmpty: allBooks.length + totalNotes + totalHighlights === 0,
     reading: {
       books: allBooks.length,
       completed: completed.length,
@@ -99,9 +97,7 @@ export async function getDashboard(userId: string, today: string) {
       pages: allBooks.reduce((sum, b) => sum + b.pagesRead, 0),
       days: new Set(sessions.map((s) => s.readOn)).size,
     },
-    knowledge: {
-      notes: totalNotes, highlights: totalHighlights, topics: topicCount?.total ?? 0, marked: marked?.total ?? 0,
-    },
+    knowledge: { notes: totalNotes, highlights: totalHighlights, marked: marked?.total ?? 0 },
     currentBooks: withStatus("reading").slice(0, 4),
     recentNotes,
     goals: goals.filter((goal) => goal.status === "active" && (!goal.endsOn || goal.endsOn >= today)),

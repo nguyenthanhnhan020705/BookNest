@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/display";
 import { ToggleButton } from "@/components/ui/toggle-button";
 import { formatDate } from "@/lib/dates";
 import { setHighlightFavorite } from "./actions";
@@ -20,16 +19,5 @@ export function Attribution({ highlight }: { highlight: Highlight }) {
         .filter(Boolean)
         .map((part, index) => <span key={index}>{(index > 0 || highlight.bookId) && " · "}{part}</span>)}
     </p>
-  );
-}
-
-export function TagLinks({ tags }: { tags: Highlight["tags"] }) {
-  if (tags.length === 0) return null;
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {tags.map((tag) => (
-        <li key={tag.id} className="max-w-full"><Link href={`/topics/tags/${tag.id}`}><Badge>#{tag.name}</Badge></Link></li>
-      ))}
-    </ul>
   );
 }

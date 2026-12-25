@@ -1,16 +1,13 @@
 import { and, asc, count, desc, eq, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { books, highlights, knowledgeNotes, readingJournals, tags, topics } from "@/db/schema";
-import { formatDate } from "@/lib/dates";
+import { books, highlights, knowledgeNotes } from "@/db/schema";
 import { BOOK_STATUS_LABELS, NOTE_TYPE_LABELS } from "@/lib/labels";
 import { PAGE_SIZE } from "@/lib/paging";
 import { excerpt, matchesSearch, normalizeSearch } from "@/lib/text";
 import type { RecordItem } from "./record-list";
 
-export const SEARCH_LABELS = {
-  books: "Sách", notes: "Ghi chú", highlights: "Trích dẫn", journals: "Nhật ký đọc", topics: "Chủ đề", tags: "Thẻ",
-};
+export const SEARCH_LABELS = { books: "Sách", notes: "Ghi chú", highlights: "Trích dẫn" };
 export type SearchType = keyof typeof SEARCH_LABELS;
 export const SEARCH_TYPES = Object.keys(SEARCH_LABELS) as SearchType[];
 export const isSearchType = (value: string | undefined): value is SearchType => value !== undefined && Object.hasOwn(SEARCH_LABELS, value);
@@ -64,29 +61,6 @@ const SOURCES: Record<SearchType, Source> = {
           id: row.id, href: `/highlights/${row.id}`, title: `“${snippet(row.quote, query)}”`,
           detail: [row.source, row.comment && `Suy nghĩ của tôi: ${snippet(row.comment, query)}`].filter(Boolean).join(" · "),
         })),
-  },
-  journals: {
-    table: readingJournals,
-    find: async (where, limit, offset, query) =>
-      (await db.select({ id: readingJournals.id, title: readingJournals.title, content: readingJournals.content, date: readingJournals.entryDate })
-        .from(readingJournals).where(where).orderBy(desc(readingJournals.entryDate), asc(readingJournals.id)).limit(limit).offset(offset))
-        .map((row) => ({
-          id: row.id, href: `/journal/${row.id}`, title: row.title, detail: `${formatDate(row.date)} · ${snippet(row.content, query)}`,
-        })),
-  },
-  topics: {
-    table: topics,
-    find: async (where, limit, offset) =>
-      (await db.select({ id: topics.id, title: topics.name, detail: topics.description }).from(topics)
-        .where(where).orderBy(asc(topics.searchText), asc(topics.id)).limit(limit).offset(offset))
-        .map((row) => ({ ...row, href: `/topics/${row.id}` })),
-  },
-  tags: {
-    table: tags,
-    find: async (where, limit, offset) =>
-      (await db.select({ id: tags.id, name: tags.name }).from(tags)
-        .where(where).orderBy(asc(tags.searchText), asc(tags.id)).limit(limit).offset(offset))
-        .map((row) => ({ id: row.id, href: `/topics/tags/${row.id}`, title: `#${row.name}` })),
   },
 };
 

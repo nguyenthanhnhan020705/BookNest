@@ -12,7 +12,8 @@ Nguồn chuẩn: `src/db/schema.ts` và `src/db/auth-schema.ts`. Sơ đồ quan 
 | `book_file_chunks` | Nội dung PDF, mỗi phần 2 MB | Khóa chính (`file_id`, `index`) |
 | `reading_sessions` | Phiên đọc | Trang bắt đầu ≥ 1, trang kết thúc ≥ trang bắt đầu; 1–1440 phút |
 | `reading_goals` | Mục tiêu | Giá trị > 0; ngày kết thúc ≥ ngày bắt đầu |
-| `reading_journals` | Nhật ký | Sách không bắt buộc |
+| `reading_schedules` | Lịch đọc | Một dòng mỗi người dùng; giờ dạng HH:MM; 1–7 ngày, thứ Hai là 1 |
+| `reading_journals` | Nhật ký (giao diện đã bỏ, giữ dữ liệu cũ) | Sách không bắt buộc |
 | `knowledge_notes` | Ghi chú | Sách không bắt buộc; mức quan trọng 1–3 |
 | `highlights` | Trích dẫn (`quote`) và suy nghĩ riêng (`comment`) | Trang > 0 |
 | `topics`, `tags` | Phân loại | Tên chuẩn hóa là duy nhất theo người dùng |

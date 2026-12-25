@@ -9,6 +9,7 @@ erDiagram
   user ||--o| user_settings : "cài đặt"
   user ||--o{ books : "sở hữu"
   user ||--o{ reading_goals : "sở hữu"
+  user ||--o| reading_schedules : "sở hữu"
   user ||--o{ reading_journals : "sở hữu"
   user ||--o{ knowledge_notes : "sở hữu"
   user ||--o{ highlights : "sở hữu"
@@ -66,6 +67,13 @@ erDiagram
     date starts_on
     date ends_on
     goal_status status
+  }
+  reading_schedules {
+    text user_id PK
+    text read_at
+    int[] weekdays
+    boolean enabled
+    date starts_on
   }
   knowledge_notes {
     uuid id PK

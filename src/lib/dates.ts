@@ -7,6 +7,13 @@ export function todayIn(timezone: string, now: Date = new Date()): string {
   }).format(now);
 }
 
+/** Wall clock time as "HH:MM", from "00:00" to "23:59". */
+export function timeIn(timezone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(now);
+}
+
 export function isValidTimezone(timezone: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: timezone });
@@ -34,6 +41,9 @@ export function startOfWeek(date: string): string {
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   return addDays(date, -((weekday + 6) % 7));
 }
+
+/** 1 for Monday to 7 for Sunday. */
+export const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
 
 export const startOfMonth = (date: string) => `${date.slice(0, 7)}-01`;
 export const startOfYear = (date: string) => `${date.slice(0, 4)}-01-01`;

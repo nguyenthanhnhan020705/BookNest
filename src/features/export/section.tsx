@@ -11,7 +11,7 @@ export function ExportSection() {
         <a href="/api/export/backup" download className={`${link} gap-2`}>
           <Download aria-hidden className="size-4" />Tải bản sao lưu đầy đủ (JSON)
         </a>
-        <p className="mt-2 text-sm text-muted">Gồm mọi dữ liệu bên dưới cùng các mối liên kết. Không gồm ảnh bìa và file PDF của sách.</p>
+        <p className="mt-2 text-sm text-muted">Gồm mọi dữ liệu bên dưới, lịch đọc và các mối liên kết. Không gồm ảnh bìa và file PDF của sách.</p>
       </div>
       <ul className="divide-y divide-line">
         {DATASETS.map((dataset) => (

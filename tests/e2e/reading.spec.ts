@@ -1,5 +1,6 @@
 import sharp from "sharp";
-import { addBook, addNote, addSession, expect, expectNotFound, newAccount, test } from "./fixtures";
+import { addBook, addNote, expect, expectNotFound, newAccount, test } from "./fixtures";
+import { addBookWithPdf, addSession, submitSession } from "./reader-helpers";
 
 test("thêm sách, đọc chồng lấn, hoàn thành, dashboard khớp", async ({ account: { page } }) => {
   await page.goto("/dashboard");
@@ -9,12 +10,14 @@ test("thêm sách, đọc chồng lấn, hoàn thành, dashboard khớp", async 
   await page.getByRole("button", { name: "Thêm sách" }).click();
   await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
 
-  await addBook(page, "Đắc nhân tâm", "200");
-  await addSession(page, "1", "201");
+  const bookUrl = await addBookWithPdf(page, undefined, "Đắc nhân tâm");
+  await submitSession(page, "1", "201");
   await expect(page.getByRole("dialog").getByText(/200/).first()).toBeVisible();
   await expect(page.getByRole("dialog").locator("[aria-invalid=true]")).toHaveCount(1);
+  await expect(page).toHaveURL(`${bookUrl}/read`);
   await page.getByRole("dialog").getByLabel("Đến trang").fill("100");
   await page.getByRole("dialog").getByRole("button", { name: "Lưu phiên đọc" }).click();
+  await expect(page).toHaveURL(bookUrl);
   await expect(page.getByText("Đã ghi nhận 100/200 trang")).toBeVisible();
   await expect(page.getByLabel("Trạng thái đọc")).toHaveValue("reading");
 
@@ -86,8 +89,8 @@ test("ảnh bìa: tải lên, chỉ chủ sở hữu xem được, từ chối f
   expect((await other.page.request.get(src)).status()).toBe(404);
 });
 
-test("mục tiêu và nhật ký, bản nháp không mất khi rời trang", async ({ account: { page } }) => {
-  await addBook(page, "Sách mục tiêu", "300");
+test("mục tiêu, bản nháp ghi chú không mất khi rời trang", async ({ account: { page } }) => {
+  await addBookWithPdf(page, undefined, "Sách mục tiêu", "300");
   await addSession(page, "1", "30");
   await expect(page.getByText("Đã ghi nhận 30/300 trang")).toBeVisible();
   await page.goto("/goals");
@@ -99,16 +102,18 @@ test("mục tiêu và nhật ký, bản nháp không mất khi rời trang", asy
   await expect(dialog).toBeHidden();
   await expect(page.locator("main")).toContainText("30");
 
-  await page.goto("/journal/new");
+  await page.goto("/vault/new");
+  await page.getByLabel("Tiêu đề").fill("Ghi chú nháp");
   await page.getByLabel(/^Nội dung/).fill("Hôm nay đọc được nhiều điều hay");
   await page.getByRole("link", { name: "Đang đọc" }).first().click();
   await expect(page).toHaveURL(/\/reading/);
-  await page.goto("/journal/new");
+  await page.goto("/vault/new");
   await expect(page.getByText("Đã khôi phục bản nháp bạn chưa lưu.")).toBeVisible();
+  await expect(page.getByLabel("Tiêu đề")).toHaveValue("Ghi chú nháp");
   await expect(page.getByLabel(/^Nội dung/)).toHaveValue("Hôm nay đọc được nhiều điều hay");
-  await page.getByRole("button", { name: "Lưu nhật ký" }).click();
-  await expect(page).toHaveURL(/\/journal\/[0-9a-f-]{36}$/);
-  await page.goto("/journal/new");
+  await page.getByRole("button", { name: "Lưu ghi chú" }).click();
+  await expect(page).toHaveURL(/\/vault\/[0-9a-f-]{36}$/);
+  await page.goto("/vault/new");
   await expect(page.getByLabel(/^Nội dung/)).toHaveValue("");
 });
 

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
-import { TopicPicker } from "@/components/ui/pickers";
 import { useToast } from "@/components/ui/toast";
 import { useSubmit } from "@/components/ui/use-submit";
 import { BOOK_STATUS_LABELS, toOptions, type BookStatus } from "@/lib/labels";
@@ -15,14 +14,13 @@ import type { BookDetail } from "./service";
 const RATINGS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} sao` }));
 
 /** Every detail of a book. New books start with the short form in new-book-form.tsx. */
-export function BookForm({ book, topics, genres, today }: {
-  book: BookDetail; topics: { id: string; name: string }[]; genres: string[]; today: string;
+export function BookForm({ book, genres, today }: {
+  book: BookDetail; genres: string[]; today: string;
 }) {
   const router = useRouter();
   const toast = useToast();
   const genreListId = useId();
   const [status, setStatus] = useState<BookStatus>(book.status ?? "want_to_read");
-  const [topicIds, setTopicIds] = useState(book.topics.map((t) => t.id) ?? []);
   const coverInput = useRef<HTMLInputElement>(null);
   const [hasNewCover, setHasNewCover] = useState(false);
   const [coverError, setCoverError] = useState<string>();
@@ -74,7 +72,7 @@ export function BookForm({ book, topics, genres, today }: {
       onSubmit={(event) => {
         event.preventDefault();
         if (!checkCover()) return;
-        void submit({ ...Object.fromEntries(new FormData(event.currentTarget)), topicIds });
+        void submit(Object.fromEntries(new FormData(event.currentTarget)));
       }}
     >
       <Field label="Tên sách" required error={fieldErrors.title}>
@@ -126,7 +124,6 @@ export function BookForm({ book, topics, genres, today }: {
       <Field label="Mô tả" error={fieldErrors.description}>
         {(props) => <Textarea {...props} name="description" defaultValue={book.description ?? ""} />}
       </Field>
-      <TopicPicker topics={topics} value={topicIds} onChange={setTopicIds} error={fieldErrors.topicIds} />
       <Field
         label={book.coverUpdatedAt ? "Thay ảnh bìa" : "Ảnh bìa"} error={coverError}
         hint="JPG, PNG, WebP, GIF hoặc AVIF, tối đa 4 MB"

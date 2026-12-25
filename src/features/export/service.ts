@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type DbOrTx } from "@/db";
 import {
   books, bookTopics, highlights, highlightTags, knowledgeNotes, noteLinks, noteTags, noteTopics,
-  readingGoals, readingJournals, readingSessions, tags, topics, user, userSettings,
+  readingGoals, readingJournals, readingSchedules, readingSessions, tags, topics, user, userSettings,
 } from "@/db/schema";
 import { toCsv, type Row } from "./csv";
 import { DATASETS, type Dataset } from "./datasets";
@@ -113,6 +113,10 @@ export async function getBackup(userId: string, now: Date = new Date()) {
       timezone: userSettings.timezone, theme: userSettings.theme, libraryView: userSettings.libraryView,
       defaultGoalType: userSettings.defaultGoalType, defaultGoalTarget: userSettings.defaultGoalTarget,
     }).from(userSettings).where(eq(userSettings.userId, userId));
+    const [readingSchedule] = await tx.select({
+      readAt: readingSchedules.readAt, weekdays: readingSchedules.weekdays, enabled: readingSchedules.enabled,
+      startsOn: readingSchedules.startsOn, createdAt: readingSchedules.createdAt, updatedAt: readingSchedules.updatedAt,
+    }).from(readingSchedules).where(eq(readingSchedules.userId, userId));
     const data = {} as Record<Dataset, Row[]>;
     for (const dataset of DATASETS) data[dataset] = await getDataset(userId, dataset, tx);
     return {
@@ -122,6 +126,7 @@ export async function getBackup(userId: string, now: Date = new Date()) {
       notes: ["Ảnh bìa và file PDF của sách không nằm trong file này."],
       profile: profile ?? null,
       settings: settings ?? null,
+      readingSchedule: readingSchedule ?? null,
       data,
     };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });

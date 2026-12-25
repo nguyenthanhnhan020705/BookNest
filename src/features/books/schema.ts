@@ -26,7 +26,8 @@ export const bookSchema = z
     rating: optionalInt(1, 5, "Đánh giá từ 1 đến 5."),
     startedOn: optionalDate,
     finishedOn: optionalDate,
-    topicIds: idList,
+    /** Left out by the forms for now: a save without it keeps what the record already has. */
+    topicIds: idList.unwrap().optional(),
   })
   .refine((b) => !b.startedOn || !b.finishedOn || b.finishedOn >= b.startedOn, {
     path: ["finishedOn"],

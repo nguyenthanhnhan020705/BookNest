@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/display";
 import { DraftNotice } from "@/components/ui/draft-notice";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
-import { BookSelect, TagInput, TopicPicker } from "@/components/ui/pickers";
+import { BookSelect } from "@/components/ui/pickers";
 import { useDraft } from "@/components/ui/use-draft";
 import { useSubmit } from "@/components/ui/use-submit";
 import { IMPORTANCE_LABELS, NOTE_TYPE_LABELS, SOURCE_TYPE_LABELS, toOptions, type NoteType, type SourceType } from "@/lib/labels";
@@ -15,13 +15,12 @@ import { noteSchema } from "./schema";
 
 export type NoteFormValues = {
   title: string; content: string; type: NoteType; sourceType: SourceType; bookId: string;
-  sourceTitle: string; sourceAuthor: string; sourceUrl: string; importance: string; topicIds: string[]; tags: string[];
+  sourceTitle: string; sourceAuthor: string; sourceUrl: string; importance: string;
 };
 
-export function NoteForm({ userId, noteId, version, initial, books, topics, tags }: {
+export function NoteForm({ userId, noteId, version, initial, books }: {
   userId: string; noteId?: string; version?: string; initial: NoteFormValues;
   books: { id: string; title: string; author: string | null }[];
-  topics: { id: string; name: string }[]; tags: { name: string }[];
 }) {
   const router = useRouter();
   const { value, update, clear, discard, restored, outdated } = useDraft(`draft:${userId}:note:${noteId ?? "new"}`, initial, version);
@@ -39,11 +38,13 @@ export function NoteForm({ userId, noteId, version, initial, books, topics, tags
       noValidate className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
       onSubmit={(event) => {
         event.preventDefault();
-        // A draft may still name a topic or book that has been deleted since.
+        // A draft may name a book that has been deleted since. One from before topics and tags were hidden
+        // still holds a copy of them, which must not replace what the note has now.
         void submit({
           ...value,
           bookId: books.some((book) => book.id === value.bookId) ? value.bookId : "",
-          topicIds: value.topicIds.filter((id) => topics.some((topic) => topic.id === id)),
+          topicIds: undefined,
+          tags: undefined,
         });
       }}
     >
@@ -76,11 +77,6 @@ export function NoteForm({ userId, noteId, version, initial, books, topics, tags
               />
             )}
           </Field>
-          <TopicPicker topics={topics} value={value.topicIds} error={fieldErrors.topicIds} onChange={(topicIds) => update({ topicIds })} />
-          <TagInput
-            value={value.tags} suggestions={tags} onChange={(next) => update({ tags: next })}
-            error={Object.entries(fieldErrors).find(([key]) => key.startsWith("tags"))?.[1]}
-          />
         </Card>
         <Card className="space-y-4">
           <Field label="Nguồn kiến thức" error={fieldErrors.sourceType}>

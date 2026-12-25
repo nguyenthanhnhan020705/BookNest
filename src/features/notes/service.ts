@@ -18,7 +18,7 @@ export type NoteFilters = {
 };
 export type NoteListItem = Pick<
   NoteRow, "id" | "title" | "type" | "sourceType" | "sourceTitle" | "importance" | "isFavorite" | "isPinned" | "updatedAt"
-> & { excerpt: string; bookTitle: string | null; topics: Named[]; tags: Named[] };
+> & { excerpt: string; bookTitle: string | null };
 export type NoteDetail = Omit<NoteRow, "userId" | "searchText"> & {
   book: { id: string; title: string } | null; topics: Named[]; tags: Named[];
 };
@@ -38,8 +38,8 @@ export async function createNote(userId: string, input: NoteInput): Promise<{ id
   return db.transaction(async (tx) => {
     await assertOwned(userId, books, [values.bookId], tx);
     const [note] = await tx.insert(knowledgeNotes).values({ ...values, userId }).returning({ id: knowledgeNotes.id });
-    await syncTopics(userId, { noteId: note!.id }, topicIds, tx);
-    await syncTags(userId, { noteId: note!.id }, tagNames, tx);
+    if (topicIds) await syncTopics(userId, { noteId: note!.id }, topicIds, tx);
+    if (tagNames) await syncTags(userId, { noteId: note!.id }, tagNames, tx);
     return note!;
   });
 }
@@ -50,8 +50,8 @@ export async function updateNote(userId: string, id: string, input: NoteInput): 
     await assertOwned(userId, books, [values.bookId], tx);
     const [note] = await tx.update(knowledgeNotes).set(values).where(owned(userId, id)).returning({ id: knowledgeNotes.id });
     if (!note) throw new NotFoundError();
-    await syncTopics(userId, { noteId: id }, topicIds, tx);
-    await syncTags(userId, { noteId: id }, tagNames, tx);
+    if (topicIds) await syncTopics(userId, { noteId: id }, topicIds, tx);
+    if (tagNames) await syncTags(userId, { noteId: id }, tagNames, tx);
     return note;
   });
 }
@@ -72,24 +72,16 @@ export async function setNoteFlag(
   if (updated.length === 0) throw new NotFoundError();
 }
 
-async function loadTopicsAndTags(noteIds: string[]) {
-  const topicsOf = new Map<string, Named[]>();
-  const tagsOf = new Map<string, Named[]>();
-  if (noteIds.length === 0) return { topicsOf, tagsOf };
+async function loadTopicsAndTags(noteId: string): Promise<{ topics: Named[]; tags: Named[] }> {
   const [topicRows, tagRows] = await Promise.all([
-    db.select({ noteId: noteTopics.noteId, id: topics.id, name: topics.name }).from(noteTopics)
+    db.select({ id: topics.id, name: topics.name }).from(noteTopics)
       .innerJoin(topics, eq(topics.id, noteTopics.topicId))
-      .where(inArray(noteTopics.noteId, noteIds)).orderBy(asc(topics.searchText)),
-    db.select({ noteId: noteTags.noteId, id: tags.id, name: tags.name }).from(noteTags)
+      .where(eq(noteTopics.noteId, noteId)).orderBy(asc(topics.searchText)),
+    db.select({ id: tags.id, name: tags.name }).from(noteTags)
       .innerJoin(tags, eq(tags.id, noteTags.tagId))
-      .where(inArray(noteTags.noteId, noteIds)).orderBy(asc(tags.searchText)),
+      .where(eq(noteTags.noteId, noteId)).orderBy(asc(tags.searchText)),
   ]);
-  const group = (rows: (Named & { noteId: string })[], target: Map<string, Named[]>) => {
-    for (const { noteId, id, name } of rows) target.set(noteId, [...(target.get(noteId) ?? []), { id, name }]);
-  };
-  group(topicRows, topicsOf);
-  group(tagRows, tagsOf);
-  return { topicsOf, tagsOf };
+  return { topics: topicRows, tags: tagRows };
 }
 
 export async function getNote(userId: string, id: string): Promise<NoteDetail> {
@@ -98,8 +90,7 @@ export async function getNote(userId: string, id: string): Promise<NoteDetail> {
     .select({ note: noteColumns, book: { id: books.id, title: books.title } })
     .from(knowledgeNotes).leftJoin(books, eq(books.id, knowledgeNotes.bookId)).where(owned(userId, id));
   if (!row) throw new NotFoundError();
-  const { topicsOf, tagsOf } = await loadTopicsAndTags([row.note.id]);
-  return { ...row.note, book: row.book, topics: topicsOf.get(row.note.id) ?? [], tags: tagsOf.get(row.note.id) ?? [] };
+  return { ...row.note, book: row.book, ...(await loadTopicsAndTags(row.note.id)) };
 }
 
 /** Pinned notes first, then the most recently edited. Unknown filter values match nothing. */
@@ -136,9 +127,6 @@ export async function listNotes(userId: string, filters: NoteFilters = {}): Prom
       .limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(knowledgeNotes).where(where),
   ]);
-  const { topicsOf, tagsOf } = await loadTopicsAndTags(rows.map((row) => row.id));
-  const items = rows.map(({ start, ...row }) => ({
-    ...row, excerpt: excerpt(start), topics: topicsOf.get(row.id) ?? [], tags: tagsOf.get(row.id) ?? [],
-  }));
+  const items = rows.map(({ start, ...row }) => ({ ...row, excerpt: excerpt(start) }));
   return toPaged(items, totals?.total ?? 0, page);
 }

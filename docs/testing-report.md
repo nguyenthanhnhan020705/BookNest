@@ -6,14 +6,12 @@ Chạy ngày 25/12/2026 trên Windows 11, Node.js 26.15, Microsoft Edge.
 
 | Kiểm tra | PGlite | PostgreSQL 17 |
 |---|---|---|
-| Unit và integration (Vitest) | 143/143 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
-| End-to-end (Playwright) | 56/56 đạt (*) | 17/17 đạt (trước khi có trình đọc PDF) |
-
-(*) Khi chạy hai nửa bộ test cùng lúc, test "tải PDF lên, thay và xóa" hết thời gian chờ vì thay file chậm hơn 10 giây; test đạt khi chạy lại không song song.
+| Unit và integration (Vitest) | 159/159 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
+| End-to-end (Playwright) | 62/62 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
 
 ESLint, TypeScript và `next build` đều không lỗi.
 
-E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nhập sai, đặt lại mật khẩu qua SMTP, đổi mật khẩu; sách, ảnh bìa, phiên đọc chồng lấn, hoàn thành sách; mục tiêu, nhật ký, bản nháp; ghi chú, thẻ, liên kết, đồ thị, tìm không dấu; cách ly hai tài khoản; xuất dữ liệu; thêm sách kèm PDF, bìa lấy từ trang đầu; tải, thay, xóa và đọc PDF, lật trang, phóng to, trang hỏng, file bị thay hoặc xóa khi đang đọc; đồng hồ đo thời gian đọc và lưu vào mục tiêu; bôi đen để lưu trích dẫn khi đang đọc; mọi trang chính ở 360, 820 và 1440 px không tràn ngang và không có lỗi console.
+E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nhập sai, đặt lại mật khẩu qua SMTP, đổi mật khẩu; sách, ảnh bìa, phiên đọc chồng lấn, hoàn thành sách; mục tiêu, bản nháp; lịch đọc, nhắc khi đến giờ và khi lỡ buổi, thông báo trình duyệt (bản giả lập); ghi chú, tìm không dấu; cách ly hai tài khoản; xuất dữ liệu; thêm sách kèm PDF, bìa lấy từ trang đầu; tải, thay, xóa và đọc PDF, lật trang, phóng to, trang hỏng, file bị thay hoặc xóa khi đang đọc; đồng hồ đo thời gian đọc, lưu vào mục tiêu rồi về trang sách; bôi đen để lưu trích dẫn khi đang đọc; mọi trang chính ở 360, 820 và 1440 px không tràn ngang và không có lỗi console.
 
 ## Trạng thái tính năng
 
@@ -26,16 +24,16 @@ E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nh
 | Đồng hồ đo thời gian đọc PDF | Completed |
 | Theo dõi tiến độ đọc | Completed |
 | Mục tiêu đọc | Completed |
-| Nhật ký đọc | Completed |
+| Lịch đọc và nhắc nhở | Completed |
 | Kho tri thức | Completed |
 | Trích dẫn | Completed |
-| Chủ đề và thẻ | Completed |
-| Kết nối tri thức (danh sách và đồ thị) | Completed |
 | Tìm kiếm toàn cục | Completed |
 | Xuất dữ liệu | Completed |
 | Cài đặt | Completed |
 | Email thật qua nhà cung cấp SMTP | Blocked: cần tài khoản SMTP (đã thử với máy chủ SMTP giả lập) |
 | Triển khai production | Blocked: cần tài khoản hosting và database |
+| Nhật ký đọc | Đã bỏ (25/12/2026) |
+| Chủ đề và thẻ, Kết nối tri thức | Tạm bỏ (25/12/2026) |
 | Nhập lại từ file sao lưu | Not implemented (spec không bắt buộc) |
 
 ## Giới hạn đã biết
@@ -48,6 +46,7 @@ E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nh
 - Bôi đen để trích dẫn: trang scan không có chữ nên phải gõ tay; sách nhiều cột có thể ghép sai thứ tự dòng; mở khung cạnh sách thì trang co lại và vệt bôi đen biến mất, nội dung đã điền vẫn còn. Chưa thử với PDF tiếng Việt thật.
 - Đồng hồ đọc: mở cùng một sách ở hai cửa sổ cạnh nhau thì thời gian bị đếm hai lần; thay file PDF khi còn thời gian chưa lưu thì mất phần đó; ngày lấy theo đồng hồ của thiết bị.
 - Sửa cùng một nội dung ở hai nơi: lần lưu sau cùng được giữ. App chỉ cảnh báo khi bản nháp cũ hơn bản đã lưu.
+- Thông báo trình duyệt mới thử bằng bản giả lập, chưa thử với thông báo thật của hệ điều hành.
 - Lịch sử mục tiêu so với mức mục tiêu hiện tại và tính cả thời gian tạm dừng.
 - Email chưa được xác minh khi đăng ký.
 - `npm audit --omit=dev` báo 4 mục mức trung bình trong chuỗi phụ thuộc của `drizzle-kit`. Lỗi chỉ ảnh hưởng dev server của esbuild, công cụ này không chạy trong ứng dụng.

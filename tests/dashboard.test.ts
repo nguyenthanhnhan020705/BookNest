@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "@/db";
-import { books, highlights, knowledgeNotes, readingGoals, readingSessions, topics } from "@/db/schema";
+import { books, highlights, knowledgeNotes, readingGoals, readingJournals, readingSessions } from "@/db/schema";
 import { genreDistribution, getDashboard, lastDays, lastMonths } from "@/features/dashboard/service";
 import { countUnionPages } from "@/lib/intervals";
 import { seedUser } from "../scripts/seed";
@@ -14,6 +14,8 @@ describe("dashboard", () => {
   it("is empty for a new account, even when others have data", async () => {
     const [userId, other] = [await createUser(), await createUser()];
     await db.insert(books).values({ userId: other, title: "Của người khác" });
+    // Entries of the former reading journal are kept but no longer shown.
+    await db.insert(readingJournals).values({ userId, title: "J", content: "x", entryDate: TODAY });
     const data = await getDashboard(userId, TODAY);
     expect(data.isEmpty).toBe(true);
     expect(data.reading).toEqual({ books: 0, completed: 0, reading: 0, wantToRead: 0, pages: 0, days: 0 });
@@ -43,7 +45,6 @@ describe("dashboard", () => {
       { userId: other, title: "4", content: "x", isFavorite: true },
     ]);
     await db.insert(highlights).values({ userId, quote: "q", savedOn: TODAY });
-    await db.insert(topics).values({ userId, name: "T", normalizedName: "t" });
     await db.insert(readingGoals).values([
       { userId, type: "pages_per_day", target: 30, startsOn: "2026-01-01" },
       { userId, type: "books_per_year", target: 3, startsOn: "2026-01-01", status: "paused" },
@@ -52,7 +53,7 @@ describe("dashboard", () => {
     const data = await getDashboard(userId, TODAY);
     expect(data.isEmpty).toBe(false);
     expect(data.reading).toEqual({ books: 5, completed: 2, reading: 1, wantToRead: 1, pages: 25, days: 2 });
-    expect(data.knowledge).toEqual({ notes: 3, highlights: 1, topics: 1, marked: 2 });
+    expect(data.knowledge).toEqual({ notes: 3, highlights: 1, marked: 2 });
     expect(value(data.pagesByDay, "2026-02-28")).toBe(10);
     expect(value(data.pagesByDay, "2026-03-10")).toBe(15);
     expect(value(data.pagesByMonth, "2026-03")).toBe(15);

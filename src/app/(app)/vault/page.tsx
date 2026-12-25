@@ -6,7 +6,6 @@ import { FilterBar } from "@/components/ui/filter-bar";
 import { Pagination } from "@/components/ui/pagination";
 import { NoteCard } from "@/features/notes/note-card";
 import { listNotes } from "@/features/notes/service";
-import { listTags, listTopics } from "@/features/taxonomy/service";
 import { NOTE_TYPE_LABELS, SOURCE_TYPE_LABELS, toOptions } from "@/lib/labels";
 import { first, parsePage, type SearchParams } from "@/lib/paging";
 import { getSettings, requireUser } from "@/lib/session";
@@ -18,15 +17,14 @@ export default async function VaultPage({ searchParams }: { searchParams: Search
   const params = await searchParams;
   const filters = {
     q: first(params.q), type: first(params.type), source: first(params.source),
-    topic: first(params.topic), tag: first(params.tag), favorite: first(params.favorite) === "1",
+    favorite: first(params.favorite) === "1",
   };
-  const [notes, topics, tags, { timezone }] = await Promise.all([
+  const [notes, { timezone }] = await Promise.all([
     listNotes(user.id, { ...filters, page: parsePage(params.page) }),
-    listTopics(user.id), listTags(user.id), getSettings(user.id),
+    getSettings(user.id),
   ]);
   const filtered = Object.values(filters).some(Boolean);
   const create = <ButtonLink href="/vault/new"><Plus aria-hidden className="size-4" />Viết ghi chú</ButtonLink>;
-  const named = (items: { id: string; name: string }[]) => items.map(({ id, name }) => ({ value: id, label: name }));
 
   return (
     <>
@@ -37,8 +35,6 @@ export default async function VaultPage({ searchParams }: { searchParams: Search
           selects={[
             { name: "type", label: "Loại", all: "Tất cả", options: toOptions(NOTE_TYPE_LABELS) },
             { name: "source", label: "Nguồn", all: "Tất cả", options: toOptions(SOURCE_TYPE_LABELS) },
-            { name: "topic", label: "Chủ đề", all: "Tất cả", options: named(topics) },
-            { name: "tag", label: "Thẻ", all: "Tất cả", options: named(tags) },
             { name: "favorite", label: "Yêu thích", all: "Tất cả", options: [{ value: "1", label: "Chỉ mục yêu thích" }] },
           ]}
         />

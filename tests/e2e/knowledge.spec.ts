@@ -1,31 +1,9 @@
 import { addBook, addNote, expect, test } from "./fixtures";
 
-test("ghi chú, thẻ, liên kết hai chiều, tìm không dấu, xóa", async ({ account: { page } }) => {
-  const a = await addNote(page, "Thói quen nhỏ", "**Bắt đầu** từ hai phút", "Năng suất");
+test("ghi chú, tìm không dấu, xóa", async ({ account: { page } }) => {
+  const a = await addNote(page, "Thói quen nhỏ", "**Bắt đầu** từ hai phút");
   await expect(page.locator(".prose strong")).toHaveText("Bắt đầu");
-  const b = await addNote(page, "Động lực", "Đến sau hành động", "năng  suất");
-
-  await page.getByRole("button", { name: "Thêm liên kết" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Tìm ghi chú").fill("thoi quen");
-  await dialog.getByRole("radio", { name: /Thói quen nhỏ/ }).check();
-  await dialog.getByLabel("Vì sao hai ghi chú này liên quan?").fill("Bổ trợ nhau");
-  await dialog.getByRole("button", { name: "Liên kết", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  await page.goto(a);
-  await expect(page.getByText("Bổ trợ nhau")).toBeVisible();
-  await page.getByRole("link", { name: "Động lực" }).first().click();
-  await expect(page).toHaveURL(b);
-
-  await page.goto("/connections");
-  await expect(page.getByText("Bổ trợ nhau")).toBeVisible();
-  await page.goto("/connections?view=graph");
-  await expect(page.locator("main svg a")).toHaveCount(2);
-
-  await page.goto("/topics");
-  await expect(page.getByRole("button", { name: /^Xóa thẻ/ })).toHaveCount(1);
-  await page.getByRole("button", { name: "Thêm chủ đề Lập trình" }).click();
-  await expect(page.getByRole("button", { name: "Xóa chủ đề Lập trình" })).toBeVisible();
+  const b = await addNote(page, "Động lực", "Đến sau hành động");
 
   await page.getByLabel("Tìm trong toàn bộ BookNest").fill("hanh dong");
   await page.getByLabel("Tìm trong toàn bộ BookNest").press("Enter");
@@ -36,8 +14,19 @@ test("ghi chú, thẻ, liên kết hai chiều, tìm không dấu, xóa", async 
   await page.getByRole("button", { name: "Xóa", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Xóa/ }).click();
   await expect(page).toHaveURL(/\/vault$/);
+  await expect(page.locator("main").getByRole("link", { name: "Động lực" })).toHaveCount(0);
   await page.goto(a);
-  await expect(page.getByText("Bổ trợ nhau")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Thói quen nhỏ" })).toBeVisible();
+});
+
+test("không còn mục Nhật ký đọc, Chủ đề & Thẻ và Kết nối tri thức", async ({ account: { page } }) => {
+  await page.goto("/dashboard");
+  const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+  await expect(nav.getByRole("link")).toHaveText(["Tổng quan", "Thư viện sách", "Đang đọc", "Mục tiêu đọc", "Kho tri thức", "Cài đặt"]);
+  for (const path of ["/journal", "/topics", "/connections"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Không tìm thấy trang" }), path).toBeVisible();
+  }
 });
 
 test("cảnh báo khi bản nháp cũ hơn nội dung đã lưu ở nơi khác", async ({ account: { page } }) => {
@@ -84,11 +73,11 @@ for (const [name, width, height] of [["mobile", 360, 740], ["tablet", 820, 1180]
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${path} tràn ngang`).toBeLessThanOrEqual(0);
     };
-    const lists = ["/dashboard", "/library", "/reading", "/goals", "/journal", "/vault", "/topics", "/connections", "/connections?view=graph", "/search", "/settings"];
+    const lists = ["/dashboard", "/library", "/reading", "/goals", "/vault", "/search", "/settings"];
     for (const path of lists) await check(path);
     const book = await addBook(page, LONG);
-    const note = await addNote(page, LONG, LONG, "Thẻ thử");
-    for (const path of [...lists, book, `${book}/edit`, note, `${note}/edit`, "/library/new", "/library?view=list", "/journal/new", `/search?q=${LONG}`]) await check(path);
+    const note = await addNote(page, LONG, LONG);
+    for (const path of [...lists, book, `${book}/edit`, note, `${note}/edit`, "/library/new", "/library?view=list", `/search?q=${LONG}`]) await check(path);
     if (width < 1024) {
       await page.getByRole("button", { name: "Mở menu" }).click();
       await page.getByRole("link", { name: "Mục tiêu đọc" }).click();

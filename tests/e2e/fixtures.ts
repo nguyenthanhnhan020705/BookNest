@@ -52,19 +52,10 @@ export async function addBook(page: Page, title: string, pages = "200"): Promise
   return url;
 }
 
-export async function addSession(page: Page, from: string, to: string) {
-  await page.getByRole("button", { name: "Ghi phiên đọc" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Từ trang").fill(from);
-  await dialog.getByLabel("Đến trang").fill(to);
-  await dialog.getByRole("button", { name: "Lưu phiên đọc" }).click();
-}
-
-export async function addNote(page: Page, title: string, content: string, tag?: string): Promise<string> {
+export async function addNote(page: Page, title: string, content: string): Promise<string> {
   await page.goto("/vault/new");
   await page.getByLabel("Tiêu đề").fill(title);
   await page.getByLabel("Nội dung", { exact: false }).first().fill(content);
-  if (tag) { await page.getByLabel("Thẻ", { exact: true }).fill(tag); await page.getByLabel("Thẻ", { exact: true }).press("Enter"); }
   await page.getByRole("button", { name: "Lưu ghi chú" }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   return page.url();

@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -19,7 +19,7 @@ type FormProps = {
   /** Set when editing. */
   session?: Session;
   /** The book of a new session. */
-  book?: { id: string; totalPages: number | null; lastPage?: number };
+  book?: { id: string; totalPages: number | null };
   /** Lets an existing session move to another book. */
   books?: BookOption[];
   /** Values measured by the reader for a new session. */
@@ -34,8 +34,6 @@ export function SessionForm({ today, session, book, books, draft, onDiscard, onP
   const toast = useToast();
   const [bookId, setBookId] = useState(session?.bookId ?? book?.id ?? "");
   const totalPages = books?.find((b) => b.id === bookId)?.totalPages ?? (book?.id === bookId ? book.totalPages : null);
-  const nextPage = (book?.lastPage ?? 0) + 1;
-  const startPage = session?.startPage ?? draft?.startPage ?? (totalPages && nextPage > totalPages ? "" : nextPage);
   const { submit, pending, error, fieldErrors } = useSubmit(
     sessionSchema,
     (input) => (session ? updateSession(session.id, input) : createSession(input)),
@@ -63,7 +61,7 @@ export function SessionForm({ today, session, book, books, draft, onDiscard, onP
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Từ trang" required error={fieldErrors.startPage} hint={draft && "Lấy theo trang PDF, hãy sửa nếu khác số trang in."}>
-          {(props) => <Input {...props} type="number" inputMode="numeric" min={1} name="startPage" defaultValue={startPage} />}
+          {(props) => <Input {...props} type="number" inputMode="numeric" min={1} name="startPage" defaultValue={session?.startPage ?? draft?.startPage} />}
         </Field>
         <Field label="Đến trang" required error={fieldErrors.endPage} hint={totalPages ? `Sách có ${totalPages} trang` : undefined}>
           {(props) => (
@@ -81,20 +79,6 @@ export function SessionForm({ today, session, book, books, draft, onDiscard, onP
       <Button type="submit" className="w-full" pending={pending}>{pending ? "Đang lưu…" : "Lưu phiên đọc"}</Button>
       {onDiscard && <Button variant="ghost" className="w-full" disabled={pending} onClick={onDiscard}>Bỏ thời gian này</Button>}
     </form>
-  );
-}
-
-export function AddSessionButton({ book, today, variant }: {
-  book: NonNullable<FormProps["book"]>; today: string; variant?: "primary" | "secondary";
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button variant={variant} onClick={() => setOpen(true)}><Plus aria-hidden className="size-4" />Ghi phiên đọc</Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Ghi phiên đọc">
-        <SessionForm today={today} book={book} onSaved={() => setOpen(false)} />
-      </Dialog>
-    </>
   );
 }
 

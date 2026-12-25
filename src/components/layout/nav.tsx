@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookMarked, BookOpen, Library, LayoutDashboard, LogOut, Menu, NotebookPen, Search, Settings, Share2, Tags, Target, Vault, X,
+  BookMarked, BookOpen, Library, LayoutDashboard, LogOut, Menu, Search, Settings, Target, Vault, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -20,15 +20,12 @@ const GROUPS = [
       { href: "/library", label: "Thư viện sách", icon: Library },
       { href: "/reading", label: "Đang đọc", icon: BookOpen },
       { href: "/goals", label: "Mục tiêu đọc", icon: Target },
-      { href: "/journal", label: "Nhật ký đọc", icon: NotebookPen },
     ],
   },
   {
     title: "Tri thức",
     items: [
       { href: "/vault", label: "Kho tri thức", icon: Vault },
-      { href: "/topics", label: "Chủ đề & Thẻ", icon: Tags },
-      { href: "/connections", label: "Kết nối tri thức", icon: Share2 },
     ],
   },
   { title: null, items: [{ href: "/settings", label: "Cài đặt", icon: Settings }] },

@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 import { Header, Sidebar } from "@/components/layout/nav";
 import { ThemeScript } from "@/components/layout/theme";
-import { getSettings, requireUser } from "@/lib/session";
+import { ReadingReminder } from "@/features/goals/reading-reminder";
+import { getReminderData } from "@/features/goals/schedule-service";
+import { getSettings, getToday, requireUser } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
-  const { theme } = await getSettings(user.id);
+  const { theme, timezone } = await getSettings(user.id);
+  const reminder = await getReminderData(user.id, await getToday(user.id));
   return (
     <>
       <ThemeScript theme={theme} />
@@ -14,6 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="min-w-0 flex-1">
           <Header name={user.name} />
+          {reminder && <ReadingReminder userId={user.id} timezone={timezone} {...reminder} />}
           <main id="content" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
         </div>
       </div>

@@ -169,6 +169,29 @@ export const readingGoals = pgTable(
   ],
 );
 
+/** When the user plans to read; at most one per account. */
+export const readingSchedules = pgTable(
+  "reading_schedules",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** "HH:MM" in the user's time zone. */
+    readAt: text("read_at").notNull(),
+    /** 1 Monday to 7 Sunday */
+    weekdays: integer("weekdays").array().notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    /** Days before this one never count as missed. */
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("schedules_read_at_check", sql`${t.readAt} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check("schedules_weekdays_check", sql`cardinality(${t.weekdays}) between 1 and 7 and ${t.weekdays} <@ array[1, 2, 3, 4, 5, 6, 7]`),
+  ],
+);
+
 export const readingJournals = pgTable(
   "reading_journals",
   {

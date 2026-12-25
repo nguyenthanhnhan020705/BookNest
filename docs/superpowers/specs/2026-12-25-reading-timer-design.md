@@ -30,7 +30,7 @@ Trạng thái: đã duyệt 25/12/2026. Quy mô: thay đổi nhỏ, không đổ
 
 - Đồng hồ chạy khi trang sách đã mở được. Có nút tạm dừng/tiếp tục.
 - "Hôm nay 22/30 phút" chỉ hiện khi có mục tiêu phút mỗi ngày đang thực hiện và còn hạn. Số này gồm phút đã lưu cộng phút đang đo; khi đủ thì hiện "Đã đủ 30 phút". Trang Mục tiêu chỉ đổi sau khi lưu.
-- "Kết thúc" tạm dừng đồng hồ và mở form "Ghi phiên đọc". Lưu xong thì đồng hồ về 0. Đóng form mà không lưu thì thời gian vẫn còn, bấm tiếp tục để đọc tiếp.
+- "Kết thúc" tạm dừng đồng hồ và mở form "Ghi phiên đọc". Lưu xong thì đồng hồ về 0 và app tự về trang sách. Đóng form mà không lưu thì thời gian vẫn còn, bấm tiếp tục để đọc tiếp.
 - Trong form có nút "Bỏ thời gian này" để đưa đồng hồ về 0 mà không lưu.
 - Màn hình hẹp chỉ hiện đồng hồ, nút tạm dừng và nút kết thúc dạng biểu tượng; tiến độ hôm nay chuyển xuống một dòng riêng.
 

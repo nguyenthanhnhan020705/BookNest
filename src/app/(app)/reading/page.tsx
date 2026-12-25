@@ -10,8 +10,7 @@ import { listBookOptions } from "@/features/books/options";
 import { listReadingBooks } from "@/features/books/service";
 import { PdfLink } from "@/features/reader/pdf-link";
 import { listBookFiles } from "@/features/reader/service";
-import { getLastPages, listSessions } from "@/features/sessions/service";
-import { AddSessionButton } from "@/features/sessions/session-dialog";
+import { listSessions } from "@/features/sessions/service";
 import { SessionList } from "@/features/sessions/session-list";
 import { isValidDate } from "@/lib/dates";
 import { bookProgress } from "@/lib/intervals";
@@ -36,13 +35,12 @@ export default async function ReadingPage({ searchParams }: { searchParams: Sear
     listBookOptions(user.id),
     getToday(user.id),
   ]);
-  const readingIds = reading.map((b) => b.id);
-  const [lastPages, files] = await Promise.all([getLastPages(user.id, readingIds), listBookFiles(user.id, readingIds)]);
+  const files = await listBookFiles(user.id, reading.map((b) => b.id));
   const filtered = Boolean(from || to || bookId);
 
   return (
     <>
-      <PageHeader title="Đang đọc" description="Ghi lại mỗi lần đọc để theo dõi tiến độ." />
+      <PageHeader title="Đang đọc" description="Mở PDF để đọc. Khi bạn bấm Kết thúc và lưu, phiên đọc được ghi vào tiến độ." />
       {reading.length === 0 ? (
         <EmptyState
           icon={BookOpen} title="Bạn chưa đọc cuốn nào"
@@ -62,10 +60,7 @@ export default async function ReadingPage({ searchParams }: { searchParams: Sear
                   </div>
                   <ProgressBar value={bookProgress(item)} label={`Tiến độ ${item.title}`} />
                   <p className="text-sm text-muted">{item.pagesRead}{item.totalPages ? `/${item.totalPages}` : ""} trang</p>
-                  <div className="mt-auto flex flex-wrap items-center gap-2">
-                    <PdfLink book={item} hasFile={files.has(item.id)} />
-                    <AddSessionButton variant="secondary" today={today} book={{ id: item.id, totalPages: item.totalPages, lastPage: lastPages.get(item.id) }} />
-                  </div>
+                  <div className="mt-auto flex"><PdfLink book={item} hasFile={files.has(item.id)} /></div>
                 </div>
               </Card>
             </li>
