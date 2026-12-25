@@ -122,6 +122,19 @@ describe("covers", () => {
     expect(await db.select({ id: bookCovers.bookId }).from(bookCovers).where(eq(bookCovers.bookId, id))).toEqual([]);
   });
 
+  it("never replaces a chosen cover with a default one", async () => {
+    const userId = await createUser();
+    const id = await add(userId, { title: "A" });
+    const image = (background: string) =>
+      sharp({ create: { width: 60, height: 90, channels: 3, background } }).png().toBuffer();
+    const red = async () => (await sharp((await getCover(userId, id)).data).stats()).channels[0]!.mean > 128;
+    await saveCover(userId, id, await image("black"), { onlyIfMissing: true });
+    expect(await red()).toBe(false);
+    await saveCover(userId, id, await image("red"));
+    await saveCover(userId, id, await image("black"), { onlyIfMissing: true });
+    expect(await red()).toBe(true);
+  });
+
   it("rejects files that are not raster images", async () => {
     const userId = await createUser();
     const id = await add(userId, { title: "A" });

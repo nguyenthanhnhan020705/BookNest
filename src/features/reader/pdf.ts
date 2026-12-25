@@ -82,8 +82,13 @@ export async function openStoredPdf(file: BookFile, onError: (error: Error) => v
 
 export type PageDrawing = { canvas: Promise<HTMLCanvasElement>; /** Stops the work; `canvas` then rejects. */ cancel: () => void };
 
-/** Draws a page as large as fits in the given size, keeping its own proportions. */
-export function renderPage(pdf: PDFDocumentProxy, page: number, width: number, height: number): PageDrawing {
+/**
+ * Draws a page as large as fits in the given size, keeping its own proportions.
+ * Drawing normally follows the screen and stops in a background tab; `background` keeps it going.
+ */
+export function renderPage(
+  pdf: PDFDocumentProxy, page: number, width: number, height: number, { background = false } = {},
+): PageDrawing {
   let cancelled = false;
   let task: RenderTask | undefined;
   async function draw() {
@@ -94,7 +99,7 @@ export function renderPage(pdf: PDFDocumentProxy, page: number, width: number, h
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(viewport.width));
     canvas.height = Math.max(1, Math.round(viewport.height));
-    task = proxy.render({ canvas, viewport });
+    task = proxy.render({ canvas, viewport, intent: background ? "print" : "display" });
     await task.promise;
     return canvas;
   }

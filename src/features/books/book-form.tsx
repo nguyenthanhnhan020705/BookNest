@@ -8,20 +8,21 @@ import { TopicPicker } from "@/components/ui/pickers";
 import { useToast } from "@/components/ui/toast";
 import { useSubmit } from "@/components/ui/use-submit";
 import { BOOK_STATUS_LABELS, toOptions, type BookStatus } from "@/lib/labels";
-import { createBook, removeCover, updateBook, uploadCover } from "./actions";
+import { removeCover, updateBook, uploadCover } from "./actions";
 import { bookSchema, COVER_TYPES, MAX_COVER_BYTES } from "./schema";
 import type { BookDetail } from "./service";
 
 const RATINGS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} sao` }));
 
+/** Every detail of a book. New books start with the short form in new-book-form.tsx. */
 export function BookForm({ book, topics, genres, today }: {
-  book?: BookDetail; topics: { id: string; name: string }[]; genres: string[]; today: string;
+  book: BookDetail; topics: { id: string; name: string }[]; genres: string[]; today: string;
 }) {
   const router = useRouter();
   const toast = useToast();
   const genreListId = useId();
-  const [status, setStatus] = useState<BookStatus>(book?.status ?? "want_to_read");
-  const [topicIds, setTopicIds] = useState(book?.topics.map((t) => t.id) ?? []);
+  const [status, setStatus] = useState<BookStatus>(book.status ?? "want_to_read");
+  const [topicIds, setTopicIds] = useState(book.topics.map((t) => t.id) ?? []);
   const coverInput = useRef<HTMLInputElement>(null);
   const [hasNewCover, setHasNewCover] = useState(false);
   const [coverError, setCoverError] = useState<string>();
@@ -50,11 +51,11 @@ export function BookForm({ book, topics, genres, today }: {
   const { submit, pending, error, fieldErrors } = useSubmit(
     bookSchema,
     async (input) => {
-      const result = await (book ? updateBook(book.id, input) : createBook(input));
+      const result = await updateBook(book.id, input);
       if (result.ok) await saveCover(result.data.id);
       return result;
     },
-    { success: book ? "Đã lưu thay đổi" : "Đã thêm sách", onSuccess: ({ id }) => router.push(`/library/${id}`) },
+    { success: "Đã lưu thay đổi", onSuccess: ({ id }) => router.push(`/library/${id}`) },
   );
 
   /** Reads the input itself: a file picked before the page became interactive fires no change event. */
@@ -77,18 +78,18 @@ export function BookForm({ book, topics, genres, today }: {
       }}
     >
       <Field label="Tên sách" required error={fieldErrors.title}>
-        {(props) => <Input {...props} name="title" defaultValue={book?.title} maxLength={300} />}
+        {(props) => <Input {...props} name="title" defaultValue={book.title} maxLength={300} />}
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Tác giả" error={fieldErrors.author}>
-          {(props) => <Input {...props} name="author" defaultValue={book?.author ?? ""} />}
+          {(props) => <Input {...props} name="author" defaultValue={book.author ?? ""} />}
         </Field>
         <Field label="Thể loại" error={fieldErrors.genre}>
-          {(props) => <Input {...props} name="genre" list={genreListId} defaultValue={book?.genre ?? ""} />}
+          {(props) => <Input {...props} name="genre" list={genreListId} defaultValue={book.genre ?? ""} />}
         </Field>
         <datalist id={genreListId}>{genres.map((genre) => <option key={genre} value={genre} />)}</datalist>
         <Field label="Tổng số trang" error={fieldErrors.totalPages} hint="Cần có để tính phần trăm tiến độ">
-          {(props) => <Input {...props} name="totalPages" type="number" inputMode="numeric" min={1} defaultValue={book?.totalPages ?? ""} />}
+          {(props) => <Input {...props} name="totalPages" type="number" inputMode="numeric" min={1} defaultValue={book.totalPages ?? ""} />}
         </Field>
         <Field label="Trạng thái" error={fieldErrors.status}>
           {(props) => (
@@ -99,42 +100,42 @@ export function BookForm({ book, topics, genres, today }: {
           )}
         </Field>
         <Field label="Ngày bắt đầu đọc" error={fieldErrors.startedOn}>
-          {(props) => <Input {...props} name="startedOn" type="date" max={today} defaultValue={book?.startedOn ?? ""} />}
+          {(props) => <Input {...props} name="startedOn" type="date" max={today} defaultValue={book.startedOn ?? ""} />}
         </Field>
         {status === "completed" && (
           <Field label="Ngày hoàn thành" error={fieldErrors.finishedOn} hint="Để trống sẽ dùng ngày hôm nay">
-            {(props) => <Input {...props} name="finishedOn" type="date" max={today} defaultValue={book?.finishedOn ?? ""} />}
+            {(props) => <Input {...props} name="finishedOn" type="date" max={today} defaultValue={book.finishedOn ?? ""} />}
           </Field>
         )}
         <Field label="Đánh giá cá nhân" error={fieldErrors.rating}>
-          {(props) => <Select {...props} name="rating" placeholder="Chưa đánh giá" options={RATINGS} defaultValue={book?.rating ?? ""} />}
+          {(props) => <Select {...props} name="rating" placeholder="Chưa đánh giá" options={RATINGS} defaultValue={book.rating ?? ""} />}
         </Field>
         <Field label="Ngôn ngữ" error={fieldErrors.language}>
-          {(props) => <Input {...props} name="language" defaultValue={book?.language ?? ""} />}
+          {(props) => <Input {...props} name="language" defaultValue={book.language ?? ""} />}
         </Field>
         <Field label="Nhà xuất bản" error={fieldErrors.publisher}>
-          {(props) => <Input {...props} name="publisher" defaultValue={book?.publisher ?? ""} />}
+          {(props) => <Input {...props} name="publisher" defaultValue={book.publisher ?? ""} />}
         </Field>
         <Field label="Năm xuất bản" error={fieldErrors.publishedYear}>
-          {(props) => <Input {...props} name="publishedYear" type="number" inputMode="numeric" defaultValue={book?.publishedYear ?? ""} />}
+          {(props) => <Input {...props} name="publishedYear" type="number" inputMode="numeric" defaultValue={book.publishedYear ?? ""} />}
         </Field>
         <Field label="ISBN" error={fieldErrors.isbn}>
-          {(props) => <Input {...props} name="isbn" defaultValue={book?.isbn ?? ""} />}
+          {(props) => <Input {...props} name="isbn" defaultValue={book.isbn ?? ""} />}
         </Field>
       </div>
       <Field label="Mô tả" error={fieldErrors.description}>
-        {(props) => <Textarea {...props} name="description" defaultValue={book?.description ?? ""} />}
+        {(props) => <Textarea {...props} name="description" defaultValue={book.description ?? ""} />}
       </Field>
       <TopicPicker topics={topics} value={topicIds} onChange={setTopicIds} error={fieldErrors.topicIds} />
       <Field
-        label={book?.coverUpdatedAt ? "Thay ảnh bìa" : "Ảnh bìa"} error={coverError}
+        label={book.coverUpdatedAt ? "Thay ảnh bìa" : "Ảnh bìa"} error={coverError}
         hint="JPG, PNG, WebP, GIF hoặc AVIF, tối đa 4 MB"
       >
         {(props) => (
           <Input {...props} ref={coverInput} type="file" accept={COVER_TYPES.join(",")} className="py-2" onChange={checkCover} />
         )}
       </Field>
-      {book?.coverUpdatedAt && !hasNewCover && (
+      {book.coverUpdatedAt && !hasNewCover && (
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-accent" checked={dropCover} onChange={(event) => setDropCover(event.target.checked)} />
           Bỏ ảnh bìa hiện tại
@@ -142,8 +143,8 @@ export function BookForm({ book, topics, genres, today }: {
       )}
       <FormError>{error}</FormError>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" pending={pending}>{pending ? "Đang lưu…" : book ? "Lưu thay đổi" : "Thêm sách"}</Button>
-        <ButtonLink variant="secondary" href={book ? `/library/${book.id}` : "/library"}>Hủy</ButtonLink>
+        <Button type="submit" pending={pending}>{pending ? "Đang lưu…" : "Lưu thay đổi"}</Button>
+        <ButtonLink variant="secondary" href={`/library/${book.id}`}>Hủy</ButtonLink>
       </div>
     </form>
   );

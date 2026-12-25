@@ -4,7 +4,8 @@ Không gian đọc sách và tri thức cá nhân: quản lý sách, theo dõi t
 
 ## Tính năng
 
-- Thư viện sách, ảnh bìa, năm trạng thái đọc, tìm kiếm, lọc và sắp xếp
+- Thêm sách nhanh với tên, trạng thái, thể loại và file PDF; bìa lấy tự động từ trang đầu
+- Thư viện dạng kệ sách, ảnh bìa, năm trạng thái đọc, tìm kiếm, lọc và sắp xếp
 - Tải PDF lên cho từng cuốn sách và đọc ngay trong app với hiệu ứng lật trang, nhớ trang đang đọc; mở từ Thư viện, Đang đọc hoặc trang của sách
 - Phiên đọc theo khoảng trang, tự loại phần đọc trùng
 - Sáu loại mục tiêu đọc theo ngày, tuần, tháng, năm

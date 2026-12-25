@@ -9,8 +9,9 @@ import { Rating, StatusBadge } from "@/features/books/book-bits";
 import { BookCover } from "@/features/books/book-cover";
 import { BOOK_SORTS, statusSchema, type BookSort } from "@/features/books/schema";
 import { listBooks, listGenres, type Book } from "@/features/books/service";
+import { MissingCovers } from "@/features/reader/missing-covers";
 import { PdfLink } from "@/features/reader/pdf-link";
-import { listBooksWithFile } from "@/features/reader/service";
+import { listBookFiles, type BookFile } from "@/features/reader/service";
 import { listTopics } from "@/features/taxonomy/service";
 import { bookProgress } from "@/lib/intervals";
 import { BOOK_STATUS_LABELS, toOptions } from "@/lib/labels";
@@ -37,7 +38,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
     listGenres(user.id),
     listTopics(user.id),
   ]);
-  const withFile = await listBooksWithFile(user.id, books.items.map((book) => book.id));
+  const files = await listBookFiles(user.id, books.items.map((book) => book.id));
+  const withoutCover = books.items.flatMap((book) => (book.coverUpdatedAt ? [] : files.get(book.id) ?? []));
   const requestedView = first(params.view);
   const view = requestedView === "grid" || requestedView === "list" ? requestedView : settings.libraryView;
   const filtered = Boolean(q || genre || status || topicId);
@@ -81,7 +83,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
           </nav>
         </>
       )}
-      {books.items.length > 0 && (view === "grid" ? <BookGrid books={books.items} withFile={withFile} /> : <BookList books={books.items} withFile={withFile} />)}
+      {books.items.length > 0 && (view === "grid" ? <BookGrid books={books.items} files={files} /> : <BookList books={books.items} files={files} />)}
       {books.total === 0 && (filtered ? (
         <EmptyState
           icon={SearchX} title="Không có sách phù hợp" description="Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc."
@@ -94,35 +96,43 @@ export default async function LibraryPage({ searchParams }: { searchParams: Sear
           action={<ButtonLink href="/library/new">Thêm cuốn sách đầu tiên</ButtonLink>}
         />
       ))}
+      {withoutCover.length > 0 && <MissingCovers files={withoutCover} />}
       <Pagination page={books.page} pageCount={books.pageCount} />
     </>
   );
 }
 
-type ListProps = { books: Book[]; withFile: Set<string> };
+type ListProps = { books: Book[]; files: Map<string, BookFile> };
 
-function BookGrid({ books, withFile }: ListProps) {
+function BookGrid({ books, files }: ListProps) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-      {books.map((book) => (
-        <li key={book.id} className="min-w-0">
-          <Link href={`/library/${book.id}`} className="group block space-y-2">
-            <BookCover book={book} />
-            <span className="line-clamp-2 font-serif font-semibold leading-snug [overflow-wrap:anywhere] group-hover:underline">{book.title}</span>
-            {book.author && <span className="block truncate text-sm text-muted">{book.author}</span>}
-            <StatusBadge status={book.status} />
-          </Link>
-          {book.status === "reading" && book.totalPages && (
-            <div className="mt-2"><ProgressBar value={bookProgress(book)} label={`Tiến độ ${book.title}`} /></div>
-          )}
-          <div className="mt-2"><PdfLink book={book} hasFile={withFile.has(book.id)} /></div>
-        </li>
-      ))}
+    <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 sm:gap-x-7 md:grid-cols-4 xl:grid-cols-5">
+      {books.map((book) => {
+        const byline = book.author ?? book.genre;
+        return (
+          <li key={book.id} className="flex min-w-0 flex-col gap-3">
+            <Link href={`/library/${book.id}`} className="group flex flex-col gap-3 rounded-md">
+              <span className="relative block transition-transform duration-200 group-hover:-translate-y-1.5">
+                <BookCover book={book} />
+                <span className="absolute right-2 top-2 flex rounded-full shadow-md"><StatusBadge status={book.status} /></span>
+              </span>
+              <span className="block">
+                <span className="line-clamp-2 font-serif text-base font-semibold leading-snug [overflow-wrap:anywhere] group-hover:text-accent">{book.title}</span>
+                {byline && <span className="mt-0.5 block truncate text-sm text-muted">{byline}</span>}
+              </span>
+            </Link>
+            <div className="mt-auto space-y-2">
+              {book.status === "reading" && book.totalPages && <ProgressBar value={bookProgress(book)} label={`Tiến độ ${book.title}`} />}
+              <PdfLink book={book} hasFile={files.has(book.id)} />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-function BookList({ books, withFile }: ListProps) {
+function BookList({ books, files }: ListProps) {
   return (
     <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {books.map((book) => (
@@ -136,7 +146,7 @@ function BookList({ books, withFile }: ListProps) {
             <div className="mt-1 flex flex-wrap items-center gap-2"><StatusBadge status={book.status} /><Rating value={book.rating} /></div>
           </div>
           <div className="hidden w-52 shrink-0 md:block"><ProgressBar value={bookProgress(book)} label={`Tiến độ ${book.title}`} /></div>
-          <PdfLink book={book} hasFile={withFile.has(book.id)} />
+          <PdfLink book={book} hasFile={files.has(book.id)} />
         </li>
       ))}
     </ul>

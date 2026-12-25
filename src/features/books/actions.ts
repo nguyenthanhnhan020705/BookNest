@@ -40,13 +40,25 @@ export async function deleteBook(id: string) {
   });
 }
 
+async function readCover(form: FormData): Promise<Buffer> {
+  const file = form.get("cover");
+  if (!(file instanceof File)) throw new UserError("Vui lòng chọn ảnh bìa.");
+  if (file.size > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 4 MB.");
+  return Buffer.from(await file.arrayBuffer());
+}
+
 export async function uploadCover(id: string, form: FormData) {
   return runAction(async (userId) => {
     checkId(id);
-    const file = form.get("cover");
-    if (!(file instanceof File)) throw new UserError("Vui lòng chọn ảnh bìa.");
-    if (file.size > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 4 MB.");
-    await covers.saveCover(userId, id, Buffer.from(await file.arrayBuffer()));
+    await covers.saveCover(userId, id, await readCover(form));
+  });
+}
+
+/** For the cover taken from a PDF. */
+export async function setDefaultCover(id: string, form: FormData) {
+  return runAction(async (userId) => {
+    checkId(id);
+    await covers.saveCover(userId, id, await readCover(form), { onlyIfMissing: true });
   });
 }
 

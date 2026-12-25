@@ -56,6 +56,8 @@ test("tài nguyên pdf.js được phục vụ từ app", async ({ request }) =>
   for (const file of ["pdf.worker.min.mjs", "wasm/openjpeg.wasm", "wasm/jbig2.wasm", "standard_fonts/FoxitFixed.pfb", "cmaps/78-EUC-H.bcmap"]) {
     expect((await request.get(`/pdfjs/${file}`)).status(), file).toBe(200);
   }
+  // Browsers may ask for it on any page; a 404 shows up as a console error.
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
 });
 
 const pageBox = (page: Page) => page.getByLabel("Trang hiện tại");
@@ -84,7 +86,7 @@ const inkBounds = (page: Page, number: number) => sheet(page, number).evaluate((
 
 test("lật bằng nút, phím, ô trang và đọc tiếp đúng chỗ", async ({ account: { page } }) => {
   const errors: string[] = [];
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("console", (message) => { if (message.type() === "error") errors.push(`${message.text()} ${message.location().url}`); });
   page.on("pageerror", (error) => errors.push(error.message));
   const bookUrl = await openReader(page);
   await expect(previous(page)).toBeDisabled();
@@ -170,7 +172,8 @@ test("sách một trang và chế độ 1 trang, phóng to", async ({ account: {
   const before = (await sheet(page, 1).boundingBox())!.width;
   await page.keyboard.press("+");
   await expect(page.getByText("110%")).toBeVisible();
-  await expect.poll(async () => (await sheet(page, 1).boundingBox())!.width).toBeGreaterThan(before * 1.05);
+  // Null while the page is being replaced by its redraw: measure again.
+  await expect.poll(async () => (await sheet(page, 1).boundingBox())?.width ?? 0).toBeGreaterThan(before * 1.05);
   await page.keyboard.press("d");
   await expect(page.getByRole("button", { name: "1 trang", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
@@ -285,8 +288,6 @@ test("phóng to giữ chỗ đang xem và không vẽ lại ở từng nấc", a
 
 test("thấy nút PDF ở Thư viện và Đang đọc", async ({ account: { page } }) => {
   await page.goto("/library");
-  await expect(page.getByText("tải file PDF", { exact: false })).toBeVisible();
-  await page.goto("/library/new");
   await expect(page.getByText("tải file PDF", { exact: false })).toBeVisible();
 
   const url = await addBook(page, "Sách mới");

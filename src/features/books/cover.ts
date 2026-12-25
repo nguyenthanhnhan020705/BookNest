@@ -21,13 +21,17 @@ async function toWebp(input: Buffer): Promise<Buffer> {
   }
 }
 
-export async function saveCover(userId: string, bookId: string, input: Buffer): Promise<void> {
+/** `onlyIfMissing` is for covers made by the app: they never replace one the user chose. */
+export async function saveCover(
+  userId: string, bookId: string, input: Buffer, { onlyIfMissing = false } = {},
+): Promise<void> {
   if (input.length === 0) throw new UserError(INVALID, { cover: INVALID });
   if (input.length > MAX_COVER_BYTES) throw new UserError("Ảnh bìa tối đa 4 MB.", { cover: "Ảnh bìa tối đa 4 MB." });
   const data = await toWebp(input);
   const contentType = "image/webp";
   await db.transaction(async (tx) => {
-    await lockBook(userId, bookId, tx);
+    const book = await lockBook(userId, bookId, tx);
+    if (onlyIfMissing && book.coverUpdatedAt) return;
     await tx.insert(bookCovers).values({ bookId, userId, contentType, data })
       .onConflictDoUpdate({ target: bookCovers.bookId, set: { contentType, data } });
     await tx.update(books).set({ coverUpdatedAt: new Date() }).where(eq(books.id, bookId));

@@ -40,10 +40,16 @@ export async function expectNotFound(page: Page, url: string, secret: string) {
 export async function addBook(page: Page, title: string, pages = "200"): Promise<string> {
   await page.goto("/library/new");
   await page.getByLabel("Tên sách").fill(title);
-  await page.getByLabel("Tổng số trang").fill(pages);
   await page.getByRole("button", { name: "Thêm sách" }).click();
+  // The address, because a title such as "Sách" also matches the heading of the form.
+  await expect(page).toHaveURL(/\/library\/[0-9a-f-]{36}$/);
+  const url = page.url();
+  await page.goto(`${url}/edit`);
+  await page.getByLabel("Tổng số trang").fill(pages);
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(page).toHaveURL(url);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  return page.url();
+  return url;
 }
 
 export async function addSession(page: Page, from: string, to: string) {

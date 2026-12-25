@@ -7,47 +7,9 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Card, ProgressBar } from "@/components/ui/display";
 import { FormError } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { deleteBookFile, finishUpload, startUpload } from "./actions";
-import { CHUNK_BYTES, chunkCount, MAX_PDF_BYTES } from "./limits";
-import { openLocalPdf, withRetry } from "./pdf";
+import { deleteBookFile } from "./actions";
 import type { BookFile } from "./service";
-
-/** A message that can be shown as it is. */
-class UploadError extends Error {}
-
-async function readPageCount(file: File): Promise<number> {
-  try {
-    const pdf = await openLocalPdf(file);
-    const { numPages } = pdf;
-    void pdf.loadingTask.destroy();
-    return numPages;
-  } catch (error) {
-    throw new UploadError(
-      error instanceof Error && error.name === "PasswordException"
-        ? "File PDF có mật khẩu. Hãy gỡ mật khẩu rồi thử lại."
-        : "Không mở được file PDF này. File có thể bị hỏng.",
-    );
-  }
-}
-
-async function sendFile(bookId: string, file: File, onProgress: (percent: number) => void) {
-  if (file.size > MAX_PDF_BYTES) throw new UploadError("File PDF tối đa 50 MB.");
-  const pageCount = await readPageCount(file);
-  const started = await startUpload(bookId, { name: file.name.slice(-255), size: file.size, pageCount });
-  if (!started.ok) throw new UploadError(started.error);
-  const total = chunkCount(file.size);
-  for (let index = 0; index < total; index++) {
-    await withRetry(async () => {
-      const response = await fetch(`/api/book-files/${started.data.id}/chunks/${index}`, {
-        method: "PUT", body: file.slice(index * CHUNK_BYTES, (index + 1) * CHUNK_BYTES),
-      });
-      if (!response.ok) throw new Error(`Chunk ${index} failed: ${response.status}`);
-    });
-    onProgress(Math.round(((index + 1) / total) * 100));
-  }
-  const finished = await finishUpload(started.data.id);
-  if (!finished.ok) throw new UploadError(finished.error);
-}
+import { readPdf, sendPdf, uploadMessage } from "./upload";
 
 export function FileCard({ bookId, file }: { bookId: string; file: BookFile | null }) {
   const [percent, setPercent] = useState<number | null>(null);
@@ -60,10 +22,10 @@ export function FileCard({ bookId, file }: { bookId: string; file: BookFile | nu
     setError(undefined);
     setPercent(0);
     try {
-      await sendFile(bookId, picked, setPercent);
+      await sendPdf(bookId, await readPdf(picked), setPercent);
       toast(file ? "Đã thay file PDF" : "Đã tải PDF lên");
     } catch (failure) {
-      setError(failure instanceof UploadError ? failure.message : "Tải lên bị gián đoạn. Vui lòng thử lại.");
+      setError(uploadMessage(failure));
     } finally {
       setPercent(null);
     }

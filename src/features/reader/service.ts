@@ -71,21 +71,21 @@ export async function finishUpload(userId: string, fileId: string): Promise<void
   });
 }
 
-export async function getBookFile(userId: string, bookId: string): Promise<BookFile | null> {
-  const [file] = await db.select({
-    id: bookFiles.id, bookId: bookFiles.bookId, name: bookFiles.name, size: bookFiles.size,
-    pageCount: bookFiles.pageCount, lastPage: bookFiles.lastPage,
-  }).from(bookFiles)
-    .where(and(eq(bookFiles.bookId, bookId), eq(bookFiles.userId, userId), isNotNull(bookFiles.completedAt)));
-  return file ?? null;
+const FILE_COLUMNS = {
+  id: bookFiles.id, bookId: bookFiles.bookId, name: bookFiles.name, size: bookFiles.size,
+  pageCount: bookFiles.pageCount, lastPage: bookFiles.lastPage,
+};
+
+/** The finished files of these books, by book id. */
+export async function listBookFiles(userId: string, bookIds: string[]): Promise<Map<string, BookFile>> {
+  if (bookIds.length === 0) return new Map();
+  const files = await db.select(FILE_COLUMNS).from(bookFiles)
+    .where(and(eq(bookFiles.userId, userId), inArray(bookFiles.bookId, bookIds), isNotNull(bookFiles.completedAt)));
+  return new Map(files.map((file) => [file.bookId, file]));
 }
 
-/** Which of these books can be read, for lists of books. */
-export async function listBooksWithFile(userId: string, bookIds: string[]): Promise<Set<string>> {
-  if (bookIds.length === 0) return new Set();
-  const rows = await db.select({ bookId: bookFiles.bookId }).from(bookFiles)
-    .where(and(eq(bookFiles.userId, userId), inArray(bookFiles.bookId, bookIds), isNotNull(bookFiles.completedAt)));
-  return new Set(rows.map((row) => row.bookId));
+export async function getBookFile(userId: string, bookId: string): Promise<BookFile | null> {
+  return (await listBookFiles(userId, [bookId])).get(bookId) ?? null;
 }
 
 export async function getChunk(userId: string, fileId: string, index: number): Promise<Buffer> {

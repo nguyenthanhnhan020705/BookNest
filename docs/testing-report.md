@@ -6,12 +6,12 @@ Chạy ngày 25/12/2026 trên Windows 11, Node.js 26.15, Microsoft Edge.
 
 | Kiểm tra | PGlite | PostgreSQL 17 |
 |---|---|---|
-| Unit và integration (Vitest) | 123/123 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
-| End-to-end (Playwright) | 33/33 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
+| Unit và integration (Vitest) | 124/124 đạt | 102/102 đạt (trước khi có trình đọc PDF) |
+| End-to-end (Playwright) | 38/38 đạt | 17/17 đạt (trước khi có trình đọc PDF) |
 
 ESLint, TypeScript và `next build` đều không lỗi.
 
-E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nhập sai, đặt lại mật khẩu qua SMTP, đổi mật khẩu; sách, ảnh bìa, phiên đọc chồng lấn, hoàn thành sách; mục tiêu, nhật ký, bản nháp; ghi chú, thẻ, liên kết, đồ thị, tìm không dấu; cách ly hai tài khoản; xuất dữ liệu; tải, thay, xóa và đọc PDF, lật trang, phóng to, trang hỏng, file bị thay hoặc xóa khi đang đọc; mọi trang chính ở 360, 820 và 1440 px không tràn ngang và không có lỗi console.
+E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nhập sai, đặt lại mật khẩu qua SMTP, đổi mật khẩu; sách, ảnh bìa, phiên đọc chồng lấn, hoàn thành sách; mục tiêu, nhật ký, bản nháp; ghi chú, thẻ, liên kết, đồ thị, tìm không dấu; cách ly hai tài khoản; xuất dữ liệu; thêm sách kèm PDF, bìa lấy từ trang đầu; tải, thay, xóa và đọc PDF, lật trang, phóng to, trang hỏng, file bị thay hoặc xóa khi đang đọc; mọi trang chính ở 360, 820 và 1440 px không tràn ngang và không có lỗi console.
 
 ## Trạng thái tính năng
 
