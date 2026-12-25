@@ -9,7 +9,9 @@ import { cn } from "@/components/ui/cn";
 import { FlipBook, type FlipBookHandle } from "./flip-book";
 import { firstPage, lastSpread, pagesOf, spreadIndex } from "./paging";
 import { openStoredPdf } from "./pdf";
+import { ReadingTimer } from "./reading-timer";
 import type { BookFile } from "./service";
+import type { MinutesGoal } from "./timer";
 import { useLastPage } from "./use-last-page";
 import { useNarrowScreen, useSinglePage } from "./use-preferences";
 
@@ -20,7 +22,10 @@ const A4 = { width: 210, height: 297 };
 
 type Opened = { pdf: PDFDocumentProxy; aspect: number };
 
-export function Reader({ book, file }: { book: { id: string; title: string }; file: BookFile }) {
+export function Reader({ book, file, timezone, minutesGoal }: {
+  book: { id: string; title: string; totalPages: number | null }; file: BookFile;
+  timezone: string; /** Today's goal in minutes, if there is one. */ minutesGoal: MinutesGoal | null;
+}) {
   const router = useRouter();
   const [opened, setOpened] = useState<Opened | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,6 +34,8 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
   const [startPage, setStartPage] = useState(file.lastPage);
   const [page, setPage] = useState(file.lastPage);
   const [zoom, setZoom] = useState(100);
+  /** The form that saves the reading time is open. */
+  const [finishing, setFinishing] = useState(false);
   const [singleChosen, setSingleChosen] = useSinglePage();
   const narrow = useNarrowScreen();
   const single = singleChosen || narrow;
@@ -68,6 +75,8 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
   const changeZoom = (step: number) => setZoom((value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value + step)));
 
   useEffect(() => {
+    // Typing in the form must not turn pages.
+    if (finishing) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement;
@@ -87,17 +96,22 @@ export function Reader({ book, file }: { book: { id: string; title: string }; fi
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [file.pageCount, narrow, singleChosen, setSingleChosen]);
+  }, [file.pageCount, finishing, narrow, singleChosen, setSingleChosen]);
 
   const spread = spreadIndex(page, single);
-  const shownPage = firstPage(pagesOf(spread, file.pageCount, single));
+  const shown = pagesOf(spread, file.pageCount, single);
+  const shownPage = firstPage(shown);
   const ready = opened !== null && !failed;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-sunken">
-      <header className="flex items-center gap-2 border-b border-line bg-surface px-2 py-2 sm:px-4">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-2 py-2 sm:px-4">
         <ButtonLink href={`/library/${book.id}`} variant="ghost" size="icon" aria-label="Về trang sách"><ArrowLeft aria-hidden className="size-5" /></ButtonLink>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{book.title}</h1>
+        <ReadingTimer
+          fileId={file.id} book={book} timezone={timezone} goal={minutesGoal} firstPage={shownPage} lastPage={shown.right ?? shownPage}
+          ready={ready} finishing={finishing} onFinishing={setFinishing}
+        />
         {!narrow && (
           <div role="group" aria-label="Số trang hiển thị" className="flex gap-1 rounded-lg bg-sunken p-1">
             {[true, false].map((value) => (

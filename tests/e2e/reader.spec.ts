@@ -1,16 +1,7 @@
 import type { Page } from "@playwright/test";
 import { addBook, expect, expectNotFound, newAccount, test } from "./fixtures";
 import { makePdf, portrait } from "./pdf";
-
-const pick = (page: Page, buffer: Buffer, name = "sach-cua-toi.pdf") =>
-  page.getByLabel("Chọn file PDF").setInputFiles({ name, mimeType: "application/pdf", buffer });
-
-async function addBookWithPdf(page: Page, buffer = makePdf(portrait(5))): Promise<string> {
-  const url = await addBook(page, "Sách có PDF");
-  await pick(page, buffer);
-  await expect(page.getByRole("link", { name: "Đọc sách" })).toBeVisible();
-  return url;
-}
+import { addBookWithPdf, next, openReader, pageBox, pick, previous, sheet } from "./reader-helpers";
 
 test("tải PDF lên, thay và xóa", async ({ account: { page } }) => {
   await addBookWithPdf(page);
@@ -59,18 +50,6 @@ test("tài nguyên pdf.js được phục vụ từ app", async ({ request }) =>
   // Browsers may ask for it on any page; a 404 shows up as a console error.
   expect((await request.get("/favicon.ico")).status()).toBe(200);
 });
-
-const pageBox = (page: Page) => page.getByLabel("Trang hiện tại");
-const next = (page: Page) => page.getByRole("button", { name: "Trang sau" });
-const previous = (page: Page) => page.getByRole("button", { name: "Trang trước" });
-const sheet = (page: Page, number: number) => page.getByRole("img", { name: `Trang ${number}`, exact: true });
-
-async function openReader(page: Page, buffer?: Buffer): Promise<string> {
-  const url = await addBookWithPdf(page, buffer);
-  await page.getByRole("link", { name: "Đọc sách" }).click();
-  await expect(sheet(page, 1)).toBeVisible();
-  return url;
-}
 
 /** Bounds of the dark pixels (the text) of a drawn page, in canvas pixels. */
 const inkBounds = (page: Page, number: number) => sheet(page, number).evaluate((canvas: HTMLCanvasElement) => {

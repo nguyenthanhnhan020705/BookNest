@@ -30,6 +30,7 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 - Khi đọc, pdf.js chỉ lấy những phần cần cho trang đang xem. Mỗi file có id riêng và không đổi nội dung, nên trình duyệt được giữ lại các phần đã tải.
 - `scripts/copy-pdf-assets.mjs` chép worker, font và bộ giải mã ảnh của pdf.js vào `public/pdfjs` trước `dev` và `build`. Dùng bản `legacy` để chạy được trên trình duyệt cũ hơn.
 - `flip-engine.ts` vẽ trang và chạy hiệu ứng lật; React chỉ quản lý thanh công cụ.
+- Trình đọc đo thời gian đọc. Đồng hồ dừng khi tab bị ẩn, khi máy ngủ hoặc sau 5 phút không thao tác (5 phút đó vẫn được tính). Thời gian chưa lưu nằm trong `localStorage` theo từng file, và chỉ vào thống kê, mục tiêu khi người dùng lưu phiên đọc.
 - `book_files.last_page` chỉ để đọc tiếp. Tiến độ vẫn chỉ đến từ phiên đọc.
 
 ## Quy tắc tính toán

@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Field, FormError, Input, Textarea } from "@/components/ui/form";
@@ -9,6 +9,7 @@ import { BookSelect } from "@/components/ui/pickers";
 import { useToast } from "@/components/ui/toast";
 import { useSubmit } from "@/components/ui/use-submit";
 import type { BookOption } from "@/features/books/options";
+import type { SessionDraft } from "@/features/reader/timer";
 import { createSession, deleteSession, updateSession } from "./actions";
 import { sessionSchema } from "./schema";
 import type { Session } from "./service";
@@ -21,14 +22,20 @@ type FormProps = {
   book?: { id: string; totalPages: number | null; lastPage?: number };
   /** Lets an existing session move to another book. */
   books?: BookOption[];
+  /** Values measured by the reader for a new session. */
+  draft?: SessionDraft;
+  /** Offers to throw the measured time away. */
+  onDiscard?: () => void;
+  /** Must be stable. */
+  onPendingChange?: (pending: boolean) => void;
 };
 
-function SessionForm({ today, session, book, books, onSaved }: FormProps & { onSaved: () => void }) {
+export function SessionForm({ today, session, book, books, draft, onDiscard, onPendingChange, onSaved }: FormProps & { onSaved: () => void }) {
   const toast = useToast();
   const [bookId, setBookId] = useState(session?.bookId ?? book?.id ?? "");
   const totalPages = books?.find((b) => b.id === bookId)?.totalPages ?? (book?.id === bookId ? book.totalPages : null);
   const nextPage = (book?.lastPage ?? 0) + 1;
-  const startPage = session?.startPage ?? (totalPages && nextPage > totalPages ? "" : nextPage);
+  const startPage = session?.startPage ?? draft?.startPage ?? (totalPages && nextPage > totalPages ? "" : nextPage);
   const { submit, pending, error, fieldErrors } = useSubmit(
     sessionSchema,
     (input) => (session ? updateSession(session.id, input) : createSession(input)),
@@ -40,6 +47,7 @@ function SessionForm({ today, session, book, books, onSaved }: FormProps & { onS
       },
     },
   );
+  useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
 
   return (
     <form
@@ -51,26 +59,27 @@ function SessionForm({ today, session, book, books, onSaved }: FormProps & { onS
     >
       {books && <BookSelect books={books} value={bookId} onChange={setBookId} required label="Sách" error={fieldErrors.bookId} />}
       <Field label="Ngày đọc" required error={fieldErrors.readOn}>
-        {(props) => <Input {...props} type="date" name="readOn" max={today} defaultValue={session?.readOn ?? today} />}
+        {(props) => <Input {...props} type="date" name="readOn" max={today} defaultValue={session?.readOn ?? draft?.readOn ?? today} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Từ trang" required error={fieldErrors.startPage}>
+        <Field label="Từ trang" required error={fieldErrors.startPage} hint={draft && "Lấy theo trang PDF, hãy sửa nếu khác số trang in."}>
           {(props) => <Input {...props} type="number" inputMode="numeric" min={1} name="startPage" defaultValue={startPage} />}
         </Field>
         <Field label="Đến trang" required error={fieldErrors.endPage} hint={totalPages ? `Sách có ${totalPages} trang` : undefined}>
           {(props) => (
-            <Input {...props} type="number" inputMode="numeric" min={1} max={totalPages ?? undefined} name="endPage" defaultValue={session?.endPage} />
+            <Input {...props} type="number" inputMode="numeric" min={1} max={totalPages ?? undefined} name="endPage" defaultValue={session?.endPage ?? draft?.endPage} />
           )}
         </Field>
       </div>
       <Field label="Thời lượng (phút)" error={fieldErrors.minutes}>
-        {(props) => <Input {...props} type="number" inputMode="numeric" min={1} max={1440} name="minutes" defaultValue={session?.minutes ?? ""} />}
+        {(props) => <Input {...props} type="number" inputMode="numeric" min={1} max={1440} name="minutes" defaultValue={session?.minutes ?? draft?.minutes ?? ""} />}
       </Field>
       <Field label="Ghi chú ngắn" error={fieldErrors.note}>
         {(props) => <Textarea {...props} rows={2} name="note" defaultValue={session?.note ?? ""} />}
       </Field>
       <FormError>{error}</FormError>
       <Button type="submit" className="w-full" pending={pending}>{pending ? "Đang lưu…" : "Lưu phiên đọc"}</Button>
+      {onDiscard && <Button variant="ghost" className="w-full" disabled={pending} onClick={onDiscard}>Bỏ thời gian này</Button>}
     </form>
   );
 }
