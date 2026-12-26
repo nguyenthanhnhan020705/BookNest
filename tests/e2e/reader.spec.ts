@@ -12,7 +12,8 @@ test("tải PDF lên, thay và xóa", async ({ account: { page } }) => {
 
   // Larger than one chunk: padding after the end of the file is allowed in PDF.
   await pick(page, Buffer.concat([makePdf(portrait(3)), Buffer.alloc(2 * 1024 * 1024, "\n")]), "ban-moi.pdf");
-  await expect(page.getByText("ban-moi.pdf")).toBeVisible();
+  // Storing 2 MB can take several seconds on a busy machine.
+  await expect(page.getByText("ban-moi.pdf")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("sach-cua-toi.pdf")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Xóa file" }).click();
