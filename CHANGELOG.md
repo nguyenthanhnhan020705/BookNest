@@ -34,6 +34,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Nhật ký đọc. Tạm bỏ Chủ đề & Thẻ và Kết nối tri thức. Dữ liệu cũ vẫn giữ và vẫn xuất được.
 
 ### Sửa
+- Không còn cảnh báo "1 Issue" về thẻ script khi mở trình đọc PDF lúc chạy `npm run dev`.
 - Gõ được ngày bằng bàn phím ở bộ lọc lịch sử đọc.
 - Thẻ Đọc tiếp không còn bỏ sót sách có PDF khi đang đọc nhiều sách; xóa mục cuối của trang cuối không còn hiện trang trống.
 - Phím Escape chỉ đóng hộp thoại trên cùng; sửa vài lỗi hiển thị ở bìa sách, bộ lọc, bảng trong ghi chú.
