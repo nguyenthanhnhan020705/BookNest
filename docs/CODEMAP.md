@@ -9,7 +9,7 @@ Cập nhật: 25/12/2026. Mỗi module một dòng; giữ dưới khoảng 80 d�
 | Khung trang đã đăng nhập | `src/app/(app)/layout.tsx` |
 | Khung đăng nhập, màn hình đọc PDF | `src/app/(auth)/layout.tsx`, `src/app/(reader)/layout.tsx` |
 | Khởi động server | `src/instrumentation.ts` |
-| Kết nối database, schema | `src/db/index.ts`, `src/db/schema.ts` |
+| Kết nối database, schema | `src/db/index.ts`, `src/db/pool.ts`, `src/db/schema.ts` |
 | Cấu hình xác thực, lấy người dùng | `src/lib/auth.ts`, `src/lib/session.ts` |
 | Chạy mutation | `src/lib/action.ts` |
 | Test | `tests/setup.ts`, `tests/helpers.ts`, `tests/e2e/fixtures.ts` |
@@ -40,7 +40,7 @@ Thường có `service.ts` (nghiệp vụ, truy vấn), `schema.ts` (Zod), `acti
 |---|---|
 | `src/components/ui` | Nút, form, hộp thoại, toast, Markdown, phân trang, bản nháp |
 | `src/components/layout` | Điều hướng, sáng/tối |
-| `src/lib` | `dates` ngày và múi giờ; `intervals` khoảng trang; `text` tìm không dấu; `owned` kiểm tra chủ sở hữu; `object-store`, `s3-store` nơi lưu PDF; `errors`, `result`, `validation`; `labels` nhãn tiếng Việt (test: `lib`) |
+| `src/lib` | `dates` ngày và múi giờ; `intervals` khoảng trang; `text` tìm không dấu; `owned` kiểm tra chủ sở hữu; `object-store`, `s3-store` nơi lưu PDF; `limit` giới hạn việc chạy cùng lúc; `errors`, `result`, `validation`; `labels` nhãn tiếng Việt (test: `lib`) |
 | `drizzle` | Migration SQL được sinh ra |
 | `scripts` | Migration, chuyển PDF cũ, dữ liệu mẫu, chép tài nguyên pdf.js |
 

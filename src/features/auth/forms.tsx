@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import type { z } from "zod";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { authClient, authErrorMessage } from "@/lib/auth-client";
 import { fieldErrorsOf } from "@/lib/validation";
 import { forgotSchema, loginSchema, registerSchema, resetSchema } from "./schema";
@@ -17,10 +18,12 @@ const NEW_PASSWORD: FieldSpec = {
   name: "password", label: "Mật khẩu", type: "password", autoComplete: "new-password", hint: "Ít nhất 8 ký tự",
 };
 
-function AuthForm<S extends z.ZodType>({ title, schema, fields, submitLabel, onSubmit, children }: {
+function AuthForm<S extends z.ZodType>({ title, schema, fields, submitLabel, leaves = false, onSubmit, children }: {
   title: string; schema: S; fields: FieldSpec[]; submitLabel: string;
+  /** Success loads another page: the form stays busy until then. */ leaves?: boolean;
   onSubmit: (values: z.output<S>) => Promise<AuthResult>; children?: ReactNode;
 }) {
+  const ready = useHydrated();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -34,13 +37,15 @@ function AuthForm<S extends z.ZodType>({ title, schema, fields, submitLabel, onS
         setFieldErrors(parsed.success ? {} : fieldErrorsOf(parsed.error));
         if (!parsed.success) return;
         setPending(true);
+        let leaving = false;
         try {
           const result = await onSubmit(parsed.data);
           if (result.error) setError(authErrorMessage(result.error));
+          else leaving = leaves;
         } catch {
           setError("Không kết nối được máy chủ. Vui lòng thử lại.");
         } finally {
-          setPending(false);
+          if (!leaving) setPending(false);
         }
       }}
     >
@@ -51,7 +56,7 @@ function AuthForm<S extends z.ZodType>({ title, schema, fields, submitLabel, onS
         </Field>
       ))}
       <FormError>{error}</FormError>
-      <Button type="submit" className="w-full" pending={pending}>{pending ? "Đang xử lý…" : submitLabel}</Button>
+      <Button type="submit" className="w-full" disabled={!ready} pending={pending}>{pending ? "Đang xử lý…" : submitLabel}</Button>
       {children}
     </form>
   );
@@ -66,7 +71,7 @@ const enterApp = () => window.location.assign("/dashboard");
 export function LoginForm() {
   return (
     <AuthForm
-      title="Đăng nhập" schema={loginSchema} submitLabel="Đăng nhập"
+      title="Đăng nhập" schema={loginSchema} submitLabel="Đăng nhập" leaves
       fields={[EMAIL, { name: "password", label: "Mật khẩu", type: "password", autoComplete: "current-password" }]}
       onSubmit={async (values) => {
         const result = await authClient.signIn.email(values);
@@ -85,7 +90,7 @@ export function LoginForm() {
 export function RegisterForm() {
   return (
     <AuthForm
-      title="Tạo tài khoản" schema={registerSchema} submitLabel="Đăng ký"
+      title="Tạo tài khoản" schema={registerSchema} submitLabel="Đăng ký" leaves
       fields={[{ name: "name", label: "Tên hiển thị", type: "text", autoComplete: "name" }, EMAIL, NEW_PASSWORD]}
       onSubmit={async (values) => {
         const result = await authClient.signUp.email(values);

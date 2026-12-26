@@ -46,7 +46,7 @@ export function ReadingTimer({ fileId, book, timezone, goal, firstPage, lastPage
   }
 
   return (
-    <div className="order-last flex w-full items-center gap-2 text-sm lg:order-none lg:w-auto">
+    <div className="order-last flex w-full items-center gap-2 text-sm short:order-none short:w-auto lg:order-none lg:w-auto">
       <span role="timer" aria-label="Thời gian đọc" className="min-w-14 text-center font-semibold tabular-nums">{formatElapsed(reading.ms)}</span>
       <Button variant="ghost" size="icon" disabled={!ready} aria-label={paused ? "Tiếp tục đồng hồ" : "Tạm dừng đồng hồ"} onClick={() => setPaused(!paused)}>
         {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}

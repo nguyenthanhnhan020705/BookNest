@@ -17,7 +17,7 @@ const types = Object.keys(GOAL_TYPE_LABELS) as [GoalType, ...GoalType[]];
 export const goalSchema = z
   .object({
     type: z.enum(types, { error: "Vui lòng chọn loại mục tiêu." }),
-    target: requiredInt(1, 100_000, "Mục tiêu phải là số nguyên lớn hơn 0."),
+    target: requiredInt(1, Number.MAX_SAFE_INTEGER, "Mục tiêu phải là số nguyên lớn hơn 0."),
     startsOn: dateString,
     endsOn: optionalDate,
   })

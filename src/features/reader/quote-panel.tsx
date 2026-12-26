@@ -59,6 +59,8 @@ export function QuotePanel({ ref, open, onClose, userId, book, timezone, page, q
       onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}
       className={cn(
         "absolute inset-x-0 bottom-0 z-10 max-h-[60%] space-y-3 overflow-y-auto border-t border-line bg-surface p-4 shadow-lg",
+        // Beside the book, as there is no room below it.
+        "short:static short:max-h-none short:w-80 short:shrink-0 short:border-l short:border-t-0 short:shadow-none",
         "lg:static lg:max-h-none lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0 lg:shadow-none",
       )}
     >

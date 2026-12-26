@@ -11,6 +11,7 @@ test("thêm sách chỉ với tên, trạng thái, thể loại và PDF; bìa l�
   await form.getByLabel("Tên sách").fill("Nhà giả kim");
   await form.getByLabel("Trạng thái").selectOption("reading");
   await form.getByLabel("Thể loại", { exact: true }).fill("Tiểu thuyết");
+  await expect(form.getByLabel("File PDF")).toBeEnabled();
   await form.getByLabel("File PDF").setInputFiles(pdfFile());
   await expect(form.getByText("sach.pdf")).toBeVisible();
   await form.getByRole("button", { name: "Thêm sách" }).click();
@@ -29,6 +30,7 @@ test("thêm sách chỉ với tên, trạng thái, thể loại và PDF; bìa l�
 test("PDF hỏng thì chưa tạo sách và giữ nội dung đã nhập", async ({ account: { page } }) => {
   await page.goto("/library/new");
   await page.getByLabel("Tên sách").fill("Sách thử");
+  await expect(page.getByLabel("File PDF")).toBeEnabled();
   await page.getByLabel("File PDF").setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("hỏng") });
   await page.getByRole("button", { name: "Thêm sách" }).click();
   await expect(page.getByText("Không mở được file PDF này. File có thể bị hỏng.")).toBeVisible();
@@ -40,6 +42,7 @@ test("PDF hỏng thì chưa tạo sách và giữ nội dung đã nhập", async
 test("mất mạng khi tải PDF: sách vẫn được tạo và tải lại được", async ({ account: { page } }) => {
   await page.goto("/library/new");
   await page.getByLabel("Tên sách").fill("Sách mạng yếu");
+  await expect(page.getByLabel("File PDF")).toBeEnabled();
   await page.getByLabel("File PDF").setInputFiles(pdfFile());
   await page.route("**/api/book-files/*/chunks/*", (route) => route.abort());
   await page.getByRole("button", { name: "Thêm sách" }).click();
@@ -54,6 +57,7 @@ test("mất mạng khi tải PDF: sách vẫn được tạo và tải lại đ�
 test("sách có PDF nhưng chưa có bìa được bổ sung bìa ở Thư viện", async ({ account: { page } }) => {
   await page.goto("/library/new");
   await page.getByLabel("Tên sách").fill("Sách cũ");
+  await expect(page.getByLabel("File PDF")).toBeEnabled();
   await page.getByLabel("File PDF").setInputFiles(pdfFile());
   await page.getByRole("button", { name: "Thêm sách" }).click();
   await expect(page.locator(COVERS)).toBeVisible();
@@ -69,6 +73,7 @@ test("sách có PDF nhưng chưa có bìa được bổ sung bìa ở Thư việ
 test("vẫn thêm được sách khi người dùng chuyển sang tab khác", async ({ account: { page } }) => {
   await page.goto("/library/new");
   await page.getByLabel("Tên sách").fill("Sách chạy nền");
+  await expect(page.getByLabel("File PDF")).toBeEnabled();
   await page.getByLabel("File PDF").setInputFiles(pdfFile());
   // Browsers stop animation frames in background tabs.
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });

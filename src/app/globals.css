@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 30rem) and (min-width: 36rem));
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
@@ -36,6 +38,8 @@
 @layer base {
   /* Room for the tab bar of small screens; pages without one ignore it. */
   @media (width < 64rem) { :root:has(.tab-bar) { --tab-bar: calc(4rem + env(safe-area-inset-bottom)); } }
+  /* Whatever gets the focus is scrolled clear of the bars at the top and the bottom. */
+  :root { scroll-padding: 5rem 0 calc(var(--tab-bar, 0px) + 1rem); }
   body { background: var(--paper); color: var(--ink); }
   h1, h2, h3 { font-family: var(--font-serif); text-wrap: balance; }
   button:not(:disabled), [role="button"], summary { cursor: pointer; }

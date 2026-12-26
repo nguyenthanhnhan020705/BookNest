@@ -20,3 +20,6 @@ export function normalizeSearch(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** At most `max` units, never ending in half of an emoji: half a character differs between server and browser. */
+export const cutText = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");

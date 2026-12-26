@@ -4,7 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 import { fieldErrorsOf } from "./validation";
 import { UserError } from "./errors";
-import { requireUser } from "./session";
+import { getSessionUser } from "./session";
 import type { ActionResult } from "./result";
 
 export type { ActionResult } from "./result";
@@ -15,7 +15,9 @@ export type { ActionResult } from "./result";
  */
 export async function runAction<T>(fn: (userId: string) => Promise<T>): Promise<ActionResult<T>> {
   try {
-    const user = await requireUser();
+    const user = await getSessionUser();
+    // Not a redirect: that would throw away what the user typed.
+    if (!user) return { ok: false, error: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở một tab mới rồi quay lại đây lưu, nội dung bạn nhập vẫn còn." };
     const data = await fn(user.id);
     // Counts and progress appear on many pages, so refresh the whole signed-in area.
     revalidatePath("/", "layout");

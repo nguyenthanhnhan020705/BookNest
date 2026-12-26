@@ -6,7 +6,7 @@ import { ensureTags, listTags } from "@/features/taxonomy/service";
 import { addDays, endOfMonth, isValidDate, startOfWeek, todayIn } from "@/lib/dates";
 import { bookProgress, countUnionPages, newPagesByDate } from "@/lib/intervals";
 import { assertOwned } from "@/lib/owned";
-import { buildSearchText, matchesSearch } from "@/lib/text";
+import { buildSearchText, cutText, excerpt, matchesSearch } from "@/lib/text";
 import { optionalInt, optionalUrl, requiredInt } from "@/lib/validation";
 import { createUser } from "./helpers";
 
@@ -98,4 +98,10 @@ describe("taxonomy", () => {
     await expect(assertOwned(owner, topics, [topic!.id, topic!.id, null])).resolves.toBeUndefined();
     expect(await db.select().from(topics).where(eq(topics.userId, other))).toEqual([]);
   });
+});
+
+it("never cuts an emoji in half", () => {
+  expect(cutText("ab😀", 3)).toBe("ab");
+  expect(cutText("ab😀", 4)).toBe("ab😀");
+  expect(excerpt("a😀b", 2)).toBe("a…");
 });

@@ -120,7 +120,7 @@ export function Reader({ userId, book, file, timezone, minutesGoal, quotes }: {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-sunken">
-      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-2 py-2 sm:px-4">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-2 py-2 short:py-0.5 sm:px-4">
         <ButtonLink href={`/library/${book.id}`} variant="ghost" size="icon" aria-label="Về trang sách"><ArrowLeft aria-hidden className="size-5" /></ButtonLink>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{book.title}</h1>
         <ReadingTimer
@@ -172,7 +172,7 @@ export function Reader({ userId, book, file, timezone, minutesGoal, quotes }: {
         />
       </div>
 
-      <footer className="flex items-center gap-2 border-t border-line bg-surface px-2 py-2 sm:px-4">
+      <footer className="flex items-center gap-2 border-t border-line bg-surface px-2 py-2 short:py-0.5 sm:px-4">
         <Button variant="ghost" size="icon" aria-label="Trang trước" disabled={!ready || spread === 0} onClick={() => flipBook.current?.flip(-1)}><ChevronLeft aria-hidden className="size-5" /></Button>
         <PageSlider key={`slider-${shownPage}`} page={shownPage} pageCount={file.pageCount} disabled={!ready} onPick={(next) => flipBook.current?.goTo(next)} />
         <PageInput key={`input-${shownPage}`} page={shownPage} pageCount={file.pageCount} disabled={!ready} onPick={(next) => flipBook.current?.goTo(next)} />

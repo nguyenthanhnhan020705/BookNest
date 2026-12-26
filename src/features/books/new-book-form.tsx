@@ -11,13 +11,16 @@ import { useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useSubmit } from "@/components/ui/use-submit";
 import { readPdf, sendPdf, uploadMessage, type LocalPdf } from "@/features/reader/upload";
+import { cutText } from "@/lib/names";
 import { BOOK_STATUS_LABELS, toOptions } from "@/lib/labels";
-import { createBook } from "./actions";
+import { createBook, deleteBook } from "./actions";
 import { isSameGenre, suggestGenres } from "./genres";
 import { bookSchema } from "./schema";
 
 /** "Nha_gia-kim (ban dep).pdf" -> "Nha gia kim (ban dep)" */
-const titleFrom = (fileName: string) => fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+const titleFrom = (fileName: string) => cutText(fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim(), 300);
+
+const CANCELLED = { ok: false as const, error: "Đã hủy thêm sách." };
 
 /** The few things needed to start; the edit page has the rest. */
 export function NewBookForm({ genres }: { genres: string[] }) {
@@ -34,6 +37,8 @@ export function NewBookForm({ genres }: { genres: string[] }) {
   /** The file being checked or already checked, so that saving does not read it again. */
   const reading = useRef<{ file: File; pdf: Promise<LocalPdf> }>(null);
   const uploadFailed = useRef(false);
+  /** Aborted by the cancel button, not by going to another page: the upload then goes on. */
+  const saving = useRef<AbortController>(null);
   const ready = useHydrated();
   const [dragging, setDragging] = useState(false);
   const [percent, setPercent] = useState<number | null>(null);
@@ -41,6 +46,7 @@ export function NewBookForm({ genres }: { genres: string[] }) {
   const { submit, pending, error, fieldErrors } = useSubmit(
     bookSchema,
     async (input) => {
+      const { signal } = (saving.current = new AbortController());
       const file = pdfInput.current?.files?.[0];
       let pdf: LocalPdf | undefined;
       if (file) {
@@ -50,24 +56,34 @@ export function NewBookForm({ genres }: { genres: string[] }) {
           return { ok: false, error: "Vui lòng kiểm tra lại file PDF.", fieldErrors: { pdf: uploadMessage(failure) } };
         }
       }
+      if (signal.aborted) return CANCELLED;
       const result = await createBook({ ...input, totalPages: pdf?.pageCount });
-      if (result.ok && pdf) {
+      if (result.ok && pdf && !signal.aborted) {
         setPercent(0);
         try {
-          await sendPdf(result.data.id, pdf, setPercent);
+          await sendPdf(result.data.id, pdf, setPercent, signal);
         } catch (failure) {
+          if (signal.aborted) return undo(result.data.id);
           uploadFailed.current = true;
           // The book exists by now; its page has a button to upload the file again.
           toast(`Đã thêm sách nhưng chưa tải được PDF. ${uploadMessage(failure)}`, "error");
         }
       }
+      if (result.ok && signal.aborted) return undo(result.data.id);
       return result;
     },
     {
       success: () => (uploadFailed.current ? undefined : "Đã thêm sách"),
-      leaves: true, onSuccess: ({ id }) => router.replace(`/library/${id}`),
+      leaves: true, onSuccess: ({ id }, here) => { if (here) router.replace(`/library/${id}`); },
     },
   );
+
+  /** The book was already created when the user pressed cancel. */
+  async function undo(id: string) {
+    const removed = await deleteBook(id).catch(() => null);
+    toast(removed?.ok ? CANCELLED.error : "Chưa hủy được: sách vẫn còn trong Thư viện.", removed?.ok ? "success" : "error");
+    return CANCELLED;
+  }
 
   function read(file: File): Promise<LocalPdf> {
     if (reading.current?.file !== file) reading.current = { file, pdf: readPdf(file) };
@@ -98,9 +114,11 @@ export function NewBookForm({ genres }: { genres: string[] }) {
 
   return (
     <form
-      noValidate className="max-w-2xl space-y-5"
+      noValidate className="max-w-2xl"
       onSubmit={(event) => { event.preventDefault(); void submit(Object.fromEntries(new FormData(event.currentTarget)), event.currentTarget); }}
     >
+      {/* What is typed before React takes over would disappear. */}
+      <fieldset disabled={!ready} className="min-w-0 space-y-5">
       <Field label="File PDF" error={fieldErrors.pdf ?? pdfError} hint="Tối đa 50 MB. Tên sách và ảnh bìa được lấy từ file.">
         {(props) => (
           <div
@@ -157,9 +175,10 @@ export function NewBookForm({ genres }: { genres: string[] }) {
       {percent !== null && pending && <ProgressBar value={percent} label="Đang tải PDF lên" />}
       <FormError>{error}</FormError>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={!ready} pending={pending}>{!pending ? "Thêm sách" : percent === null ? "Đang lưu…" : "Đang tải PDF…"}</Button>
-        <ButtonLink variant="secondary" href="/library">Hủy</ButtonLink>
+        <Button type="submit" pending={pending}>{!pending ? "Thêm sách" : percent === null ? "Đang lưu…" : "Đang tải PDF…"}</Button>
+        <ButtonLink variant="secondary" href="/library" onClick={() => saving.current?.abort()}>Hủy</ButtonLink>
       </div>
+      </fieldset>
     </form>
   );
 }

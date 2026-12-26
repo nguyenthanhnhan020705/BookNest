@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/form";
@@ -11,9 +11,17 @@ import { BOOK_STATUS_LABELS, toOptions, type BookStatus } from "@/lib/labels";
 import { deleteBook, setBookStatus } from "./actions";
 import type { RelatedContent } from "./service";
 
+/** Arrow keys pass through every status on the way to the wanted one. */
+const KEYBOARD_DELAY_MS = 1000;
+
 export function StatusSelect({ id, status }: { id: string; status: BookStatus }) {
   const [shown, setShown] = useOptimistic(status);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
+  /** Chosen with the keyboard and not saved yet. */
+  const [picked, setPicked] = useState<BookStatus | null>(null);
+  const byKeyboard = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const [target, setTarget] = useState<BookStatus>("reading");
   const toast = useToast();
 
@@ -30,18 +38,32 @@ export function StatusSelect({ id, status }: { id: string; status: BookStatus })
     });
   }
 
-  const select = (onPick: (next: BookStatus) => void) => (
-    <Select
-      aria-label="Trạng thái đọc" value={shown} disabled={pending} options={toOptions(BOOK_STATUS_LABELS)}
-      onChange={(event) => onPick(event.target.value as BookStatus)}
-    />
-  );
+  function commit(next: BookStatus, confirm: () => void) {
+    clearTimeout(timer.current);
+    setPicked(null);
+    if (next === shown) return;
+    if (status !== "completed") return change(next);
+    // The finish date feeds goals and charts, so losing it needs a confirmation.
+    setTarget(next);
+    confirm();
+  }
 
-  if (status !== "completed") return select(change);
-  // The finish date feeds goals and charts, so losing it needs a confirmation.
   return (
     <ConfirmDialog
-      trigger={(open) => select((next) => { setTarget(next); open(); })}
+      trigger={(open) => (
+        <Select
+          aria-label="Trạng thái đọc" value={picked ?? shown} options={toOptions(BOOK_STATUS_LABELS)}
+          onPointerDown={() => { byKeyboard.current = false; }} onKeyDown={() => { byKeyboard.current = true; }}
+          onChange={(event) => {
+            const next = event.target.value as BookStatus;
+            if (!byKeyboard.current) return commit(next, open);
+            setPicked(next);
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => commit(next, open), KEYBOARD_DELAY_MS);
+          }}
+          onBlur={() => { if (picked) commit(picked, open); }}
+        />
+      )}
       title="Đổi trạng thái sách đã hoàn thành?" confirmLabel="Đổi trạng thái" successMessage="Đã đổi trạng thái"
       description={`Sách sẽ chuyển sang “${BOOK_STATUS_LABELS[target]}”. Ngày hoàn thành sẽ bị xóa và sách không còn được tính vào mục tiêu, thống kê sách đã hoàn thành.`}
       onConfirm={() => setBookStatus(id, target)}

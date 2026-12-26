@@ -36,6 +36,18 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Nhật ký đọc. Tạm bỏ Chủ đề & Thẻ và Kết nối tri thức. Dữ liệu cũ vẫn giữ và vẫn xuất được.
 
 ### Sửa
+- Sách tự đánh dấu hoàn thành không còn bị mở lại và mất ngày hoàn thành khi sửa hoặc xóa phiên đọc lại.
+- Dùng app hằng ngày không còn bị đăng xuất sau 7 ngày.
+- Đổi hoặc đặt lại mật khẩu thì các link đặt lại đã gửi trước đó hết hiệu lực.
+- Xóa sách cùng lúc với sửa phiên đọc của sách đó không còn báo lỗi.
+- Kho PDF chậm không còn làm người khác phải chờ; mất kết nối database lặp lại không còn làm treo server.
+- Tải PDF xong không còn kéo người dùng khỏi trang đang dùng; bấm Hủy khi đang tải thì sách không được thêm.
+- Hết phiên đăng nhập khi đang điền form: nội dung được giữ lại, đăng nhập ở tab khác rồi lưu tiếp được.
+- Tên hoặc ghi chú có emoji không còn làm mất giao diện tối.
+- Mạng chậm: không còn mất chữ gõ sớm hay phải đăng nhập lại; nút Đăng ký, Đăng nhập giữ trạng thái chờ tới khi vào app. Đăng xuất khi mất mạng thì báo lỗi.
+- Điện thoại: chữ dài xuống dòng trong hộp thoại và thông báo; đọc PDF khi xoay ngang có đủ chỗ cho trang sách và khung trích dẫn.
+- Bàn phím: thanh dưới không che phần tử đang chọn; đổi trạng thái bằng phím mũi tên chỉ lưu lựa chọn cuối; chấm sao và ghim không mất focus.
+- Sửa sách, ghi chú, trích dẫn xong chỉ cần bấm Back một lần; từ khóa tìm kiếm quá dài không còn ra trang lỗi.
 - Không còn cảnh báo "1 Issue" về thẻ script khi mở trình đọc PDF lúc chạy `npm run dev`.
 - Gõ được ngày bằng bàn phím ở bộ lọc lịch sử đọc.
 - Thẻ Đọc tiếp không còn bỏ sót sách có PDF khi đang đọc nhiều sách; xóa mục cuối của trang cuối không còn hiện trang trống.

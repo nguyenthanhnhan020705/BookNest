@@ -23,6 +23,8 @@ Trình duyệt
 3. Id do client gửi để liên kết (sách, chủ đề, ghi chú) phải qua `assertOwned` trước khi ghi.
 4. Bản ghi của người khác trả về "không tìm thấy", không tiết lộ là nó tồn tại.
 
+Phiên đăng nhập kéo dài 7 ngày và được gia hạn mỗi ngày có sử dụng. Trang không được ghi cookie khi render, nên việc gia hạn do `KeepSignedIn` gọi route của Better Auth. Hết phiên khi bấm lưu thì `runAction` trả lỗi chứ không chuyển trang, để nội dung đang gõ còn nguyên. Đổi hoặc đặt lại mật khẩu thì mọi link đặt lại đã gửi hết hiệu lực.
+
 Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. Nếu sau này cho client truy cập thẳng database thì phải bổ sung RLS.
 
 ## Đọc PDF
@@ -31,6 +33,7 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 - Nội dung PDF nằm ở Object Storage chuẩn S3 (`src/lib/object-store.ts`) khi có các biến `S3_*`, không có thì nằm trong database. `book_files.storage` ghi nơi lưu của từng file, nên hai loại dùng song song được. Bucket riêng tư: mọi lần đọc, ghi đều qua server và được kiểm tra quyền.
 - Xóa file ở Object Storage: trigger trên `book_files` ghi vào `file_deletions`, kể cả khi xóa theo sách hoặc tài khoản; server dọn object sau khi trả lời người dùng, lỗi thì thử lại ở lần tải lên hoặc xóa sau.
 - Mỗi tài khoản có tối đa `PDF_QUOTA_MB` MB PDF (mặc định 1024), tính cả lần tải lên chưa xong. Lần tải dở quá 24 giờ được dọn khi người dùng tải file tiếp theo.
+- Ghi và kiểm tra PDF giữ kết nối database trong lúc chờ Object Storage, nên mỗi tiến trình chỉ chạy ba việc như vậy cùng lúc, chừa kết nối cho người khác (`src/lib/limit.ts`).
 - Khi đọc, pdf.js chỉ lấy những phần cần cho trang đang xem. Mỗi file có id riêng và không đổi nội dung, nên trình duyệt được giữ lại các phần đã tải.
 - `scripts/copy-pdf-assets.mjs` chép worker, font và bộ giải mã ảnh của pdf.js vào `public/pdfjs` trước `dev` và `build`. Dùng bản `legacy` để chạy được trên trình duyệt cũ hơn.
 - `flip-engine.ts` vẽ trang và chạy hiệu ứng lật; React chỉ quản lý thanh công cụ.
@@ -56,7 +59,7 @@ Nhật ký đọc đã bỏ; Chủ đề & Thẻ và Kết nối tri thức tạ
 - **Trang đã đọc:** hợp các khoảng trang của từng sách. Đọc 1–10 rồi 5–15 là 15 trang. Giá trị lưu ở `books.pages_read`, được tính lại trong cùng transaction với phiên đọc, có khóa dòng sách.
 - **Trang theo ngày/tháng:** trang được tính vào ngày đầu tiên nó được đọc. Đọc lại không cộng thêm, nên tổng các ngày luôn bằng tổng chung.
 - **Phần trăm:** trang đã đọc chia tổng trang; sách đã hoàn thành luôn là 100%; thiếu tổng trang thì không hiện phần trăm.
-- **Hoàn thành sách:** đọc đủ trang thì sách tự chuyển sang Đã hoàn thành; sửa hoặc xóa phiên làm thiếu trang thì sách mở lại. Sách được đánh dấu hoàn thành bằng tay không bị ảnh hưởng.
+- **Hoàn thành sách:** đọc đủ trang thì sách tự chuyển sang Đã hoàn thành; sửa hoặc xóa phiên làm thiếu trang thì sách mở lại. Sách được đánh dấu hoàn thành bằng tay không bị ảnh hưởng; nhận biết bằng ngày hoàn thành không trùng ngày của phiên đọc nào.
 - **"Hôm nay":** theo múi giờ trong cài đặt, mặc định Asia/Ho_Chi_Minh. Tuần bắt đầu từ thứ Hai.
 
 ## Lý do chọn

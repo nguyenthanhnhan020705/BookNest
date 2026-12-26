@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { NOTE_TYPE_LABELS } from "@/lib/labels";
+import { cutText } from "@/lib/names";
 import { layoutGraph } from "./graph-layout";
 import type { NoteGraph } from "./service";
 
 const BOX = { width: 960, height: 640, padding: 70 };
 /** Few notes in the large box would sit far apart and need scrolling on a phone. */
 const SMALL_BOX = { width: 420, height: 320, padding: 80 };
-const shorten = (title: string) => (title.length > 24 ? `${title.slice(0, 23).trimEnd()}…` : title);
+const shorten = (title: string) => (title.length > 24 ? `${cutText(title, 23).trimEnd()}…` : title);
 
 /** Scrolls inside its own box on small screens, so labels stay readable. */
 export function Graph({ graph }: { graph: NoteGraph }) {

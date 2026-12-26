@@ -1,9 +1,10 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, type DbOrTx } from "@/db";
+import { db, POOL_SIZE, type DbOrTx } from "@/db";
 import { bookFileChunks, bookFiles, books } from "@/db/schema";
 import { fillTotalPages, lockBook } from "@/features/books/service";
 import { NotFoundError, UserError } from "@/lib/errors";
+import { createLimit } from "@/lib/limit";
 import { getObjectStore, type ObjectStore } from "@/lib/object-store";
 import { requiredText } from "@/lib/validation";
 import { chunkCount, chunkLength, MAX_PDF_BYTES } from "./limits";
@@ -22,6 +23,9 @@ const uploadSchema = z.object({
 });
 
 const fileNotFound = () => new NotFoundError("Không tìm thấy file PDF này.");
+
+/** These transactions wait for the store. Leaves connections for everyone else when it is slow. */
+const limitUploads = createLimit(POOL_SIZE - 2);
 
 /** For files whose content is in the store. Without it they cannot be served, which is not the same as not existing. */
 function requireStore(): ObjectStore {
@@ -62,7 +66,7 @@ async function lockPending(userId: string, fileId: string, tx: DbOrTx) {
 }
 
 export async function saveChunk(userId: string, fileId: string, index: number, data: Buffer): Promise<void> {
-  await db.transaction(async (tx) => {
+  await limitUploads(() => db.transaction(async (tx) => {
     const { size, storage } = await lockPending(userId, fileId, tx);
     if (!Number.isInteger(index) || index < 0 || index >= chunkCount(size) || data.length !== chunkLength(size, index)) {
       throw new UserError(INCOMPLETE);
@@ -71,7 +75,7 @@ export async function saveChunk(userId: string, fileId: string, index: number, d
     if (storage === "object") return requireStore().put(chunkKey(fileId, index), data);
     await tx.insert(bookFileChunks).values({ fileId, index, data })
       .onConflictDoUpdate({ target: [bookFileChunks.fileId, bookFileChunks.index], set: { data } });
-  });
+  }));
 }
 
 async function checkStoredChunks(fileId: string, size: number, tx: DbOrTx) {
@@ -97,7 +101,7 @@ async function checkStoredObjects(fileId: string, size: number) {
 
 /** Checks the uploaded file and puts it in the place of the previous one. */
 export async function finishUpload(userId: string, fileId: string): Promise<void> {
-  await db.transaction(async (tx) => {
+  await limitUploads(() => db.transaction(async (tx) => {
     const [found] = await tx.select({ bookId: bookFiles.bookId }).from(bookFiles)
       .where(and(eq(bookFiles.id, fileId), eq(bookFiles.userId, userId)));
     if (!found) throw fileNotFound();
@@ -113,7 +117,7 @@ export async function finishUpload(userId: string, fileId: string): Promise<void
       completedAt: new Date(), ...(previous && { lastPage: sql`least(${previous.lastPage}::integer, ${bookFiles.pageCount})` }),
     }).where(eq(bookFiles.id, fileId));
     await fillTotalPages(book, pageCount, tx);
-  });
+  }));
 }
 
 const FILE_COLUMNS = {

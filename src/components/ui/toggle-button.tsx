@@ -21,8 +21,9 @@ export function ToggleButton({ kind, active, onToggle }: {
   const { icon: Icon, on, off } = KINDS[kind];
   return (
     <Button
-      variant="ghost" size="icon" aria-pressed={shown} aria-label={off} title={shown ? on : off} pending={pending}
-      onClick={() => startTransition(async () => {
+      variant="ghost" size="icon" aria-pressed={shown} aria-label={off} title={shown ? on : off} aria-busy={pending || undefined}
+      // Not disabled meanwhile: that would drop the keyboard focus.
+      onClick={() => !pending && startTransition(async () => {
         setShown(!shown);
         try {
           const result = await onToggle(!shown);

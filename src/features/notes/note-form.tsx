@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/display";
 import { DraftNotice } from "@/components/ui/draft-notice";
@@ -8,6 +7,8 @@ import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { BookSelect } from "@/components/ui/pickers";
 import { useDraft } from "@/components/ui/use-draft";
+import { useHydrated } from "@/components/ui/use-hydrated";
+import { useReturnTo } from "@/components/ui/use-return-to";
 import { useSubmit } from "@/components/ui/use-submit";
 import { IMPORTANCE_LABELS, NOTE_TYPE_LABELS, SOURCE_TYPE_LABELS, toOptions, type NoteType, type SourceType } from "@/lib/labels";
 import { createNoteAction, updateNoteAction } from "./actions";
@@ -22,7 +23,8 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
   userId: string; noteId?: string; version?: string; initial: NoteFormValues;
   books: { id: string; title: string; author: string | null }[];
 }) {
-  const router = useRouter();
+  const returnTo = useReturnTo();
+  const ready = useHydrated();
   // A new note started from a book has its own draft, so it never ends up on the book of another one.
   const draftKey = `draft:${userId}:note:${noteId ?? (initial.bookId ? `new:${initial.bookId}` : "new")}`;
   const { value, update, clear, discard, restored, outdated } = useDraft(draftKey, initial, version);
@@ -31,7 +33,7 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
     (input) => (noteId ? updateNoteAction(noteId, input) : createNoteAction(input)),
     {
       success: noteId ? "Đã lưu ghi chú" : "Đã tạo ghi chú",
-      leaves: true, onSuccess: ({ id }) => { clear(); router.replace(`/vault/${id}`); },
+      leaves: true, onSuccess: ({ id }, here) => { clear(); if (here) returnTo(`/vault/${id}`); },
     },
   );
 
@@ -55,6 +57,8 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
         }, event.currentTarget);
       }}
     >
+      {/* What is typed before React takes over would disappear. */}
+      <fieldset disabled={!ready} className="contents">
       <div className="min-w-0 space-y-5">
         <DraftNotice show={restored} outdated={outdated} onDiscard={discard} />
         <Field label="Tiêu đề" required error={fieldErrors.title}>
@@ -115,6 +119,7 @@ export function NoteForm({ userId, noteId, version, initial, books }: {
           <ButtonLink variant="secondary" href={noteId ? `/vault/${noteId}` : "/vault"}>Hủy</ButtonLink>
         </div>
       </div>
+      </fieldset>
     </form>
   );
 }

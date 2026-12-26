@@ -69,7 +69,7 @@ export function FilterBar({ searchPlaceholder, selects = [], dates = [] }: {
           }}
         >
           <Input
-            ref={search} key={params.get("q") ?? ""} type="search" name="q" aria-label={searchPlaceholder}
+            ref={search} key={params.get("q") ?? ""} type="search" name="q" maxLength={200} aria-label={searchPlaceholder}
             placeholder={searchPlaceholder} defaultValue={params.get("q") ?? ""}
           />
           <Button type="submit" variant="secondary" aria-label="Tìm"><Search aria-hidden className="size-4" /></Button>

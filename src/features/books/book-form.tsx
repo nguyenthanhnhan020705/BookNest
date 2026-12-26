@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
+import { useReturnTo } from "@/components/ui/use-return-to";
 import { useSubmit } from "@/components/ui/use-submit";
 import { BOOK_STATUS_LABELS, toOptions, type BookStatus } from "@/lib/labels";
 import { removeCover, updateBook, uploadCover } from "./actions";
@@ -18,7 +18,7 @@ const RATINGS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} sao
 export function BookForm({ book, genres, today }: {
   book: BookDetail; genres: string[]; today: string;
 }) {
-  const router = useRouter();
+  const returnTo = useReturnTo();
   const toast = useToast();
   const genreListId = useId();
   const [status, setStatus] = useState<BookStatus>(book.status ?? "want_to_read");
@@ -55,7 +55,7 @@ export function BookForm({ book, genres, today }: {
       if (result.ok) await saveCover(result.data.id);
       return result;
     },
-    { success: "Đã lưu thay đổi", leaves: true, onSuccess: ({ id }) => router.replace(`/library/${id}`) },
+    { success: "Đã lưu thay đổi", leaves: true, onSuccess: ({ id }, here) => { if (here) returnTo(`/library/${id}`); } },
   );
 
   /** Reads the input itself: a file picked before the page became interactive fires no change event. */

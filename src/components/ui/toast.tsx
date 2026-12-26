@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           const Icon = tone === "error" ? CircleAlert : CircleCheck;
           return (
             <div key={id} data-leaving={leaving || undefined} className="toast flex max-w-sm items-center gap-2 rounded-lg bg-ink px-4 py-3 text-sm text-paper shadow-lg">
-              <Icon aria-hidden className="size-5 shrink-0" />{message}
+              <Icon aria-hidden className="size-5 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{message}</span>
             </div>
           );
         })}

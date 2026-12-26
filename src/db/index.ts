@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzleOnPool } from "./pool";
 import * as schema from "./schema";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -9,6 +10,8 @@ export type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
 const PGLITE = "pglite://";
+/** Connections of one server process. */
+export const POOL_SIZE = 5;
 
 type Handle = { db: Db; migrate: () => Promise<void>; embedded: boolean; close: () => Promise<void> };
 const store = globalThis as unknown as { __booknestDb?: Handle };
@@ -42,14 +45,13 @@ function connect(): Handle {
     };
   }
   const { Pool } = require("pg") as typeof import("pg");
-  const { drizzle } = require("drizzle-orm/node-postgres") as typeof import("drizzle-orm/node-postgres");
   const { migrate } = require("drizzle-orm/node-postgres/migrator") as typeof import("drizzle-orm/node-postgres/migrator");
-  const pool = new Pool({ connectionString: url, max: 5 });
+  const pool = new Pool({ connectionString: url, max: POOL_SIZE, connectionTimeoutMillis: 10_000 });
   // Without a handler, an idle connection closed by the server would crash the process.
   pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
   // The pool only listens while a connection is idle, and a transaction can wait for the object store.
   pool.on("connect", (client) => client.on("error", (error) => console.error("Database connection failed:", error.message)));
-  const db = drizzle(pool, { schema });
+  const db = drizzleOnPool(pool);
   return {
     db: db as unknown as Db,
     migrate: () => migrate(db, { migrationsFolder: MIGRATIONS }),

@@ -17,18 +17,25 @@ function unreadableFields(form: HTMLFormElement): Record<string, string> {
  * typed stays in the form on any failure.
  * `const { submit, pending, error, fieldErrors } = useSubmit(bookSchema, createBook, { success: "Đã thêm sách", onSuccess })`
  * Give `submit` the form element too: unreadable numbers are then reported and the first wrong field gets the focus.
+ * `onSuccess` also gets `here`: false when the user has already gone to another page and must not be pulled back.
  * Set `leaves` when `onSuccess` goes to another page: the form stays busy, so a second press cannot save twice.
  */
 export function useSubmit<S extends z.ZodType, T>(
   schema: S,
   action: (input: z.input<S>) => Promise<ActionResult<T>>,
-  options: { success: string | (() => string | undefined); onSuccess?: (data: T) => void; leaves?: boolean },
+  options: { success: string | (() => string | undefined); onSuccess?: (data: T, here: boolean) => void; leaves?: boolean },
 ) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const toast = useToast();
   const lastForm = useRef<HTMLFormElement>(null);
+  const here = useRef(false);
+
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
 
   useEffect(() => {
     if (Object.keys(fieldErrors).length > 0) lastForm.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -58,7 +65,7 @@ export function useSubmit<S extends z.ZodType, T>(
       const message = typeof options.success === "string" ? options.success : options.success();
       if (message) toast(message);
       leaving = options.leaves ?? false;
-      options.onSuccess?.(result.data);
+      options.onSuccess?.(result.data, here.current);
     } catch {
       setError("Không kết nối được máy chủ. Nội dung bạn nhập vẫn còn ở đây, vui lòng thử lại.");
     } finally {

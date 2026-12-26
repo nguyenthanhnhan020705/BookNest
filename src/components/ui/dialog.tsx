@@ -81,7 +81,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel = "Xó
       {trigger(() => { setError(undefined); setOpen(true); })}
       <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} title={title}>
         <div className="space-y-4">
-          <div className="text-muted">{description}</div>
+          <div className="text-muted [overflow-wrap:anywhere]">{description}</div>
           <FormError>{error}</FormError>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>Hủy</Button>

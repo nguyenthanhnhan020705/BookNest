@@ -53,20 +53,24 @@ export async function readPdf(file: File): Promise<LocalPdf> {
   return result;
 }
 
-/** Returns the id of the stored file. */
-export async function sendPdf(bookId: string, { file, pageCount, cover }: LocalPdf, onProgress: (percent: number) => void): Promise<string> {
+/** Returns the id of the stored file. Rejects soon after `signal` is aborted. */
+export async function sendPdf(
+  bookId: string, { file, pageCount, cover }: LocalPdf, onProgress: (percent: number) => void, signal?: AbortSignal,
+): Promise<string> {
   const started = await startUpload(bookId, { name: file.name.slice(-255), size: file.size, pageCount });
   if (!started.ok) throw new UploadError(started.error);
   const total = chunkCount(file.size);
   for (let index = 0; index < total; index++) {
+    signal?.throwIfAborted();
     await withRetry(async () => {
       const response = await fetch(`/api/book-files/${started.data.id}/chunks/${index}`, {
-        method: "PUT", body: file.slice(index * CHUNK_BYTES, (index + 1) * CHUNK_BYTES),
+        method: "PUT", body: file.slice(index * CHUNK_BYTES, (index + 1) * CHUNK_BYTES), signal,
       });
       if (!response.ok) throw new Error(`Chunk ${index} failed: ${response.status}`);
     });
     onProgress(Math.round(((index + 1) / total) * 100));
   }
+  signal?.throwIfAborted();
   const finished = await finishUpload(started.data.id);
   if (!finished.ok) throw new UploadError(finished.error);
   await sendCover(bookId, cover);

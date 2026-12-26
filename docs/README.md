@@ -1,6 +1,6 @@
 # Bản đồ tài liệu
 
-Cập nhật: 25/12/2026. Đọc file này thay vì mở lần lượt cả thư mục `docs/`.
+Cập nhật: 26/12/2026. Đọc file này thay vì mở lần lượt cả thư mục `docs/`.
 
 ## Danh mục
 
@@ -14,6 +14,7 @@ Cập nhật: 25/12/2026. Đọc file này thay vì mở lần lượt cả thư
 | `docs/architecture.md` | Luồng xử lý, phân quyền, quy tắc tính toán, giới hạn | Hiện hành |
 | `docs/database-schema.md`, `docs/erd.md` | Giải thích các bảng và quan hệ | Hiện hành |
 | `docs/deployment-guide.md` | Triển khai production | Hiện hành |
+| `docs/deploy-runbook.md` | Các bước AI thao tác khi deploy, trạng thái bản đang chạy | Hiện hành |
 | `docs/testing-report.md` | Kết quả kiểm thử, trạng thái tính năng, lỗi đã biết | Hiện hành |
 | `docs/CODEMAP.md` | Code nằm ở đâu | Hiện hành |
 | `docs/STATUS.md` | Đang làm gì, tiếp theo, vướng mắc | Hiện hành |
@@ -34,6 +35,6 @@ Cập nhật: 25/12/2026. Đọc file này thay vì mở lần lượt cả thư
 | Đăng nhập, phân quyền | `architecture` (Phân quyền) | Spec §6.1, §9 |
 | Giao diện | Spec §4, `src/components/ui` | `src/app/globals.css` |
 | Refactor | `CODEMAP`, `architecture` | `DECISIONS` (tìm theo chủ đề) |
-| Triển khai | `deployment-guide`, `STATUS` | `CHANGELOG`, `testing-report` |
+| Triển khai | `deploy-runbook`, `STATUS` | `deployment-guide`, `CHANGELOG`, `testing-report` |
 
 Tìm mục trong spec: `grep -n "^## " BOOKNEST_PROJECT_SPEC.md`.

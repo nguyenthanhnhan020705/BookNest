@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { books, highlights, knowledgeNotes } from "@/db/schema";
 import { BOOK_STATUS_LABELS, NOTE_TYPE_LABELS } from "@/lib/labels";
 import { PAGE_SIZE } from "@/lib/paging";
-import { excerpt, matchesSearch, normalizeSearch } from "@/lib/text";
+import { cutText, excerpt, matchesSearch, normalizeSearch } from "@/lib/text";
 import type { RecordItem } from "./record-list";
 
 export const SEARCH_LABELS = { books: "Sách", notes: "Ghi chú", highlights: "Trích dẫn" };
@@ -24,7 +24,7 @@ export function snippet(text: string, query: string, max = 180): string {
   const hits = normalizeSearch(query).split(" ").filter(Boolean).map((word) => folded.indexOf(word)).filter((at) => at >= 0);
   const start = hits.length ? Math.max(0, Math.min(...hits) - 60) : 0;
   const end = start + max;
-  return `${start > 0 ? "…" : ""}${plain.slice(start, end).trim()}${end < plain.length ? "…" : ""}`;
+  return `${start > 0 ? "…" : ""}${cutText(plain.slice(start).replace(/^[\uDC00-\uDFFF]/, ""), max).trim()}${end < plain.length ? "…" : ""}`;
 }
 
 type Source = {

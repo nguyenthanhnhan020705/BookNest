@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/display";
 import { DraftNotice } from "@/components/ui/draft-notice";
 import { Field, FormError, Input, Textarea } from "@/components/ui/form";
 import { BookSelect } from "@/components/ui/pickers";
 import { useDraft } from "@/components/ui/use-draft";
+import { useReturnTo } from "@/components/ui/use-return-to";
 import { useSubmit } from "@/components/ui/use-submit";
 import type { BookOption } from "@/features/books/options";
 import { updateHighlight } from "./actions";
@@ -20,14 +20,14 @@ export type HighlightFormValues = {
 export function HighlightForm({ id, version, draftKey, initial, books }: {
   id: string; version: string; draftKey: string; initial: HighlightFormValues; books: BookOption[];
 }) {
-  const router = useRouter();
+  const returnTo = useReturnTo();
   const { value, update, clear, discard, restored, outdated } = useDraft(draftKey, initial, version);
   const { submit, pending, error, fieldErrors } = useSubmit(
     highlightSchema,
     (input) => updateHighlight(id, input),
     {
       success: "Đã lưu trích dẫn",
-      leaves: true, onSuccess: (saved) => { clear(); router.replace(`/highlights/${saved.id}`); },
+      leaves: true, onSuccess: (saved, here) => { clear(); if (here) returnTo(`/highlights/${saved.id}`); },
     },
   );
 

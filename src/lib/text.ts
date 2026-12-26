@@ -1,8 +1,8 @@
 import { and, like, type Column, type SQL } from "drizzle-orm";
 
-import { normalizeSearch } from "./names";
+import { cutText, normalizeSearch } from "./names";
 
-export { cleanName, normalizeSearch, normalizeTagName } from "./names";
+export { cleanName, cutText, normalizeSearch, normalizeTagName } from "./names";
 
 export function buildSearchText(...parts: (string | null | undefined)[]): string {
   return normalizeSearch(parts.filter(Boolean).join(" "));
@@ -22,5 +22,5 @@ export function excerpt(markdown: string, max = 180): string {
     .replace(/[*_`~]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return plain.length > max ? `${plain.slice(0, max).trimEnd()}…` : plain;
+  return plain.length > max ? `${cutText(plain, max).trimEnd()}…` : plain;
 }

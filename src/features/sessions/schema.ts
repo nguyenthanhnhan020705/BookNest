@@ -6,8 +6,8 @@ export const sessionSchema = z
   .object({
     bookId: z.uuid("Vui lòng chọn sách."),
     readOn: dateString,
-    startPage: requiredInt(1, MAX_PAGES, "Trang bắt đầu là số nguyên từ 1."),
-    endPage: requiredInt(1, MAX_PAGES, "Trang kết thúc là số nguyên từ 1."),
+    startPage: requiredInt(1, MAX_PAGES, "Trang bắt đầu là số nguyên từ 1 đến 100000."),
+    endPage: requiredInt(1, MAX_PAGES, "Trang kết thúc là số nguyên từ 1 đến 100000."),
     minutes: optionalInt(1, 1440, "Thời lượng từ 1 đến 1440 phút."),
     note: optionalText(2000),
   })

@@ -17,7 +17,7 @@ import { MemoryStore } from "./memory-store";
 const request = vi.hoisted(() => ({ userId: "", after: [] as (() => Promise<void>)[] }));
 vi.mock("next/server", () => ({ after: (task: () => Promise<void>) => { request.after.push(task); } }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("@/lib/session", () => ({ requireUser: async () => ({ id: request.userId }) }));
+vi.mock("@/lib/session", () => ({ getSessionUser: async () => ({ id: request.userId }) }));
 
 const newBook = async (userId: string) => (await createBook(userId, { title: "Sách", totalPages: 200 }, "2026-06-15")).id;
 

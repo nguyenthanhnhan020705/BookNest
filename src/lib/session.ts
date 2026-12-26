@@ -10,11 +10,24 @@ import { DEFAULT_TIMEZONE, todayIn } from "./dates";
 
 export type SessionUser = { id: string; name: string; email: string };
 
-/** For route handlers, which answer 401 instead of redirecting. */
-export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
+
+const getSession = cache(async () => {
   // Read headers first: it marks the page as dynamic before auth needs its secrets.
   const requestHeaders = await headers();
-  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  // A page cannot set cookies, so refreshing here would extend the session in the database but not in the browser.
+  return getAuth().api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
+});
+
+/** True once a day: the page then has to render `KeepSignedIn`. */
+export async function isSessionRefreshDue(): Promise<boolean> {
+  const session = await getSession();
+  return !!session && Date.now() - session.session.updatedAt.getTime() >= REFRESH_AFTER_MS;
+}
+
+/** For route handlers, which answer 401 instead of redirecting. */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  const session = await getSession();
   if (!session) return null;
   const { id, name, email } = session.user;
   return { id, name, email };

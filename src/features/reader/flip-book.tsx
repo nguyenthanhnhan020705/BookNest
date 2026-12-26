@@ -10,8 +10,9 @@ import { markedPassage, type Passage } from "./passage";
 
 export type FlipBookHandle = { flip(direction: 1 | -1): void; goTo(page: number): void };
 
-/** Space around the book for its shadow. */
+/** Space around the book for its shadow, less on a screen that has no height to spare. */
 const MARGIN = 48;
+const [SHORT_AREA, SHORT_MARGIN] = [300, 16];
 const SWIPE = 40;
 const WHEEL_STEP = 80;
 /** A mouse may move this far during a click. */
@@ -47,7 +48,8 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect;
-      setArea({ width: Math.max(120, width - MARGIN), height: Math.max(120, height - MARGIN) });
+      const margin = height < SHORT_AREA ? SHORT_MARGIN : MARGIN;
+      setArea({ width: Math.max(120, width - margin), height: Math.max(120, height - margin) });
     });
     observer.observe(frame.current!);
     return () => observer.disconnect();
@@ -160,7 +162,7 @@ export function FlipBook({ pdf, pageCount, aspect, initialPage, single, zoom, on
 
   return (
     <div ref={frame} className="relative min-h-0 flex-1">
-      <div ref={scroller} onScroll={rememberCenter} className={cn("absolute inset-0 flex p-6", zoom > 1 ? "overflow-auto" : "touch-pan-y overflow-hidden")}>
+      <div ref={scroller} onScroll={rememberCenter} className={cn("absolute inset-0 flex p-6 short:p-2", zoom > 1 ? "overflow-auto" : "touch-pan-y overflow-hidden")}>
         <div
           ref={book} className={cn(styles.book, single && styles.single, zoom > 1 ? styles.collapse : styles.shift)}
           style={{ "--pw": `${size?.width ?? 0}px`, "--ph": `${size?.height ?? 0}px` } as CSSProperties}

@@ -25,6 +25,7 @@ test("Tổng quan mở thẳng trang đang đọc dở", async ({ account: { pag
 test("chọn PDF thì điền sẵn tên sách, báo lỗi ngay và bỏ được file", async ({ account: { page } }) => {
   await page.goto("/library/new");
   const title = page.getByLabel("Tên sách");
+  await expect(page.getByLabel("File PDF")).toBeEnabled();
   await page.getByLabel("File PDF").setInputFiles({ ...pdfFile("hong.pdf"), buffer: Buffer.from("hỏng") });
   await expect(page.getByText("Không mở được file PDF này. File có thể bị hỏng.")).toBeVisible();
   await page.getByRole("button", { name: "Bỏ file" }).click();

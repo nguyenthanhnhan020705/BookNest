@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, lte, max, min } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, type DbOrTx } from "@/db";
 import { books, readingSessions } from "@/db/schema";
 import { lockBook, type Book } from "@/features/books/service";
@@ -60,21 +60,20 @@ function checkPages(book: Book, endPage: number) {
   }
 }
 
-type DateSpan = { first: string; last: string };
-
-async function sessionSpan(tx: DbOrTx, bookId: string): Promise<DateSpan | undefined> {
-  const [row] = await tx.select({ first: min(readingSessions.readOn), last: max(readingSessions.readOn) })
-    .from(readingSessions).where(eq(readingSessions.bookId, bookId));
-  return row?.first && row.last ? { first: row.first, last: row.last } : undefined;
+/** The days on which the book was read, in order. */
+async function sessionDates(tx: DbOrTx, bookId: string): Promise<string[]> {
+  const rows = await tx.select({ readOn: readingSessions.readOn })
+    .from(readingSessions).where(eq(readingSessions.bookId, bookId)).orderBy(asc(readingSessions.readOn));
+  return rows.map((row) => row.readOn);
 }
 
 /**
  * Recomputes the locked book from its sessions. `newActivityOn` is set when a session
- * was added to this book: it resumes a book that was waiting or paused. `before` is the
- * span of the sessions before an edit or delete: book dates that came from it follow the change.
+ * was added to this book: it resumes a book that was waiting or paused. `before` has the
+ * dates of the sessions before an edit or delete: book dates that came from them follow the change.
  */
 async function syncBook(
-  tx: DbOrTx, book: Book, { newActivityOn, before }: { newActivityOn?: string; before?: DateSpan },
+  tx: DbOrTx, book: Book, { newActivityOn, before }: { newActivityOn?: string; before?: string[] },
 ): Promise<SessionSaved> {
   const sessions = await tx
     .select({ startPage: readingSessions.startPage, endPage: readingSessions.endPage, readOn: readingSessions.readOn })
@@ -85,15 +84,15 @@ async function syncBook(
   const isFull = book.totalPages !== null && pagesRead >= book.totalPages;
 
   // Correcting or deleting the session that finished the book reopens it.
-  // A book completed by hand without full sessions is left alone.
-  if (status === "completed" && wasFull && !isFull) {
+  // A book completed by hand is left alone: its date is not that of a session.
+  if (status === "completed" && wasFull && !isFull && finishedOn && before?.includes(finishedOn)) {
     status = "reading";
     finishedOn = null;
   }
   if (before && sessions.length > 0) {
     const [first, last] = [sessions[0]!.readOn, sessions.at(-1)!.readOn];
-    if (finishedOn === before.last && isFull) finishedOn = last;
-    if (startedOn === before.first) startedOn = first;
+    if (finishedOn === before.at(-1) && isFull) finishedOn = last;
+    if (startedOn === before[0]) startedOn = first;
     if (startedOn && finishedOn && startedOn > finishedOn) startedOn = first <= finishedOn ? first : null;
   }
 
@@ -125,25 +124,35 @@ export async function createSession(userId: string, input: unknown, today: strin
   });
 }
 
-async function lockSession(userId: string, id: string, tx: DbOrTx): Promise<Session> {
+async function findSession(userId: string, id: string, tx: DbOrTx): Promise<Session> {
   const [session] = await tx.select().from(readingSessions)
-    .where(and(eq(readingSessions.id, id), eq(readingSessions.userId, userId))).for("update");
+    .where(and(eq(readingSessions.id, id), eq(readingSessions.userId, userId)));
   if (!session) throw new NotFoundError("Không tìm thấy phiên đọc này.");
   return session;
+}
+
+/**
+ * Locks the book of the session, and `otherBookId` if given. The lock on its book also protects a session. Taking a
+ * session first could deadlock with the deletion of the book, which locks the book and then its sessions.
+ */
+async function lockBooksOf(userId: string, id: string, tx: DbOrTx, otherBookId?: string) {
+  const { bookId } = await findSession(userId, id, tx);
+  const locked = new Map<string, Book>();
+  // In id order, so that two opposite moves cannot block each other.
+  for (const each of [...new Set([bookId, otherBookId ?? bookId])].sort()) locked.set(each, await lockBook(userId, each, tx));
+  // It may have changed while this waited for the lock.
+  const session = await findSession(userId, id, tx);
+  if (session.bookId !== bookId) throw new UserError("Phiên đọc này vừa được sửa ở nơi khác. Vui lòng thử lại.");
+  return { session, locked };
 }
 
 export async function updateSession(userId: string, id: string, input: unknown, today: string): Promise<SessionSaved> {
   const values = parseSession(input, today);
   return db.transaction(async (tx) => {
-    const previous = await lockSession(userId, id, tx);
-    // Locked in id order, so that two opposite moves cannot block each other.
-    const locked = new Map<string, Book>();
-    for (const bookId of [...new Set([previous.bookId, values.bookId])].sort()) {
-      locked.set(bookId, await lockBook(userId, bookId, tx));
-    }
+    const { session: previous, locked } = await lockBooksOf(userId, id, tx, values.bookId);
     const book = locked.get(values.bookId)!;
     checkPages(book, values.endPage);
-    const before = await sessionSpan(tx, previous.bookId);
+    const before = await sessionDates(tx, previous.bookId);
     await tx.update(readingSessions).set(values).where(eq(readingSessions.id, id));
     const moved = previous.bookId !== values.bookId;
     if (moved) await syncBook(tx, locked.get(previous.bookId)!, { before });
@@ -153,9 +162,9 @@ export async function updateSession(userId: string, id: string, input: unknown, 
 
 export async function deleteSession(userId: string, id: string): Promise<void> {
   await db.transaction(async (tx) => {
-    const session = await lockSession(userId, id, tx);
-    const book = await lockBook(userId, session.bookId, tx);
-    const before = await sessionSpan(tx, book.id);
+    const { session, locked } = await lockBooksOf(userId, id, tx);
+    const book = locked.get(session.bookId)!;
+    const before = await sessionDates(tx, book.id);
     await tx.delete(readingSessions).where(eq(readingSessions.id, id));
     await syncBook(tx, book, { before });
   });

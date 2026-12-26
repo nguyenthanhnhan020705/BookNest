@@ -38,6 +38,18 @@ describe("book status follows corrected sessions", () => {
     expect(await getBook(userId, bookId)).toMatchObject({ status: "completed", finishedOn: "2024-02-01" });
   });
 
+  it("keeps a book completed by hand when a complete rereading is corrected or deleted", async () => {
+    const userId = await createUser();
+    const bookId = await add(userId, { totalPages: 100, status: "completed", finishedOn: "2024-02-01" });
+    const byHand = { status: "completed", finishedOn: "2024-02-01" };
+    await read(userId, bookId, 1, 100);
+    await updateSession(userId, await only(userId), { bookId, readOn: TODAY, startPage: 1, endPage: 20 }, TODAY);
+    expect(await getBook(userId, bookId)).toMatchObject({ ...byHand, pagesRead: 20 });
+    await updateSession(userId, await only(userId), { bookId, readOn: TODAY, startPage: 1, endPage: 100 }, TODAY);
+    await deleteSession(userId, await only(userId));
+    expect(await getBook(userId, bookId)).toMatchObject({ ...byHand, pagesRead: 0 });
+  });
+
   it("completes the book when the page count is added after reading everything", async () => {
     const userId = await createUser();
     const bookId = await add(userId, {});

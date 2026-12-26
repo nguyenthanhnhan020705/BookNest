@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Header, Sidebar, TabBar } from "@/components/layout/nav";
+import { KeepSignedIn } from "@/components/layout/keep-signed-in";
 import { ThemeScript } from "@/components/layout/theme";
 import { ReadingReminder } from "@/features/goals/reading-reminder";
 import { getReminderData } from "@/features/goals/schedule-service";
 import { getBookToContinue } from "@/features/reader/service";
-import { getSettings, getToday, requireUser } from "@/lib/session";
+import { getSettings, getToday, isSessionRefreshDue, requireUser } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <ThemeScript theme={theme} />
+      {await isSessionRefreshDue() && <KeepSignedIn />}
       <a href="#content" className="sr-only z-50 rounded-lg bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Bỏ qua điều hướng</a>
       <div className="flex max-lg:pb-(--tab-bar)">
         <Sidebar />

@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Input } from "@/components/ui/form";
@@ -78,9 +78,11 @@ export function SignOutButton() {
       variant="ghost" className="w-full justify-start px-3" pending={pending}
       onClick={async () => {
         setPending(true);
-        const { error } = await authClient.signOut();
-        setPending(false);
-        if (error) return toast("Chưa đăng xuất được. Vui lòng thử lại.", "error");
+        const signedOut = await authClient.signOut().then(({ error }) => !error, () => false);
+        if (!signedOut) {
+          setPending(false);
+          return toast("Chưa đăng xuất được. Hãy kiểm tra mạng rồi thử lại.", "error");
+        }
         // A full page load also drops cached private pages.
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/login");
@@ -136,9 +138,19 @@ export function TabBar() {
 
 function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <div className="lg:hidden" onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
-      <Button variant="ghost" size="icon" aria-label={open ? "Đóng menu" : "Mở menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>
+    <div
+      className="lg:hidden"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        setOpen(false);
+        button.current?.focus();
+      }}
+      // The menu covers the page, so it must not stay open when Tab moves on to what is behind it.
+      onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    >
+      <Button ref={button} variant="ghost" size="icon" aria-label={open ? "Đóng menu" : "Mở menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>
         {open ? <X aria-hidden className="size-6" /> : <Menu aria-hidden className="size-6" />}
       </Button>
       {open && (
@@ -157,7 +169,7 @@ function GlobalSearch() {
   return (
     <form action="/search" role="search" className="relative min-w-0 flex-1 lg:max-w-xl">
       <Search aria-hidden className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      <Input key={query} type="search" name="q" defaultValue={query} aria-label="Tìm trong toàn bộ BookNest" placeholder="Tìm sách, ghi chú, trích dẫn…" className="pl-9" />
+      <Input key={query} type="search" name="q" maxLength={200} defaultValue={query} aria-label="Tìm trong toàn bộ BookNest" placeholder="Tìm sách, ghi chú, trích dẫn…" className="pl-9" />
     </form>
   );
 }
@@ -168,7 +180,7 @@ export function Header({ name }: { name: string }) {
       <MobileMenu />
       <Suspense fallback={<div className="flex-1" />}><GlobalSearch /></Suspense>
       <Link href="/settings" className="ml-auto flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-sunken" aria-label={`Tài khoản ${name}`}>
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-accent font-semibold text-on-accent">{name.trim().charAt(0).toUpperCase() || "?"}</span>
+        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-accent font-semibold text-on-accent">{Array.from(name.trim())[0]?.toUpperCase() || "?"}</span>
         <span className="hidden max-w-40 truncate sm:inline">{name}</span>
       </Link>
     </header>
