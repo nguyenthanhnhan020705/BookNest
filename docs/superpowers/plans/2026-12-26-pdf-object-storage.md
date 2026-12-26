@@ -43,7 +43,7 @@ File: `src/features/reader/move-files.ts`, `scripts/migrate-files.ts`, `tests/mo
 
 - [x] `package.json` (`files:migrate`), `.env.example`, tài liệu, `CHANGELOG`, `STATUS`, `DECISIONS`.
 - [x] Đọc diff, chạy lint, typecheck, test, build, E2E; một agent mới review toàn bộ.
-- [ ] Chưa kiểm tra được trên bucket Neon thật nếu chưa có tài khoản; ghi rõ trong `STATUS`.
+- [x] Thử ghi, đọc, xóa trên bucket Neon thật (26/12/2026).
 
 ## Điểm cần soi khi review
 

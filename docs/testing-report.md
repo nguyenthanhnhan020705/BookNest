@@ -41,7 +41,7 @@ E2E kiểm tra: đăng ký, đăng nhập, đăng xuất, giới hạn đăng nh
 - Trạng thái lỗi của trang (`error.tsx`) và khung loading chưa có test tự động.
 - Chỉ kiểm tra trên Edge (Chromium); chưa chạy trên Firefox và Safari.
 - Trang của bản ghi không tồn tại hiện đúng thông báo nhưng trả mã HTTP 200, vì khung loading đã được gửi trước.
-- Lưu PDF ở Object Storage mới thử với server S3 giả, chưa thử trên bucket thật.
+- Lưu PDF ở Object Storage: E2E chạy với server S3 giả; trên bucket Neon thật mới thử ghi, đọc, xóa bằng script, chưa thử qua trình duyệt.
 - Trình đọc PDF chưa thử với file scan thật và màn hình cảm ứng thật.
 - Trình đọc PDF: trang tải chậm hiện giấy trắng, chưa có dấu hiệu đang tải; mất mạng khi tải trước trang kế tiếp cũng hiện màn hình lỗi; lật trang khi đang phóng to giữ nguyên vị trí cuộn; trình duyệt chặn lưu trữ thì nút 1/2 trang không có tác dụng; hết bộ nhớ đồ họa có thể làm việc lật trang ngừng tới khi nhảy trang.
 - Bôi đen để trích dẫn: trang scan không có chữ nên phải gõ tay; sách nhiều cột có thể ghép sai thứ tự dòng; mở khung cạnh sách thì trang co lại và vệt bôi đen biến mất, nội dung đã điền vẫn còn. Chưa thử với PDF tiếng Việt thật.

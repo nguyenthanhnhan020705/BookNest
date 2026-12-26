@@ -6,7 +6,7 @@
 
 ## Đang làm
 
-Lưu PDF ở Object Storage: code xong, chưa thử trên bucket Neon thật và chưa chuyển PDF cũ. Cần tạo bucket và khóa truy cập theo `docs/deployment-guide.md`, rồi thử tải lên, đọc, xóa trước khi chạy `npm run files:migrate`.
+Lưu PDF ở Object Storage: đã có trên `main`; ghi, đọc, xóa đã đạt trên bucket Neon thử. Còn lại: cấu hình bucket cho production theo `docs/deployment-guide.md`, rồi chạy `npm run files:migrate`.
 
 ## Tiếp theo
 
@@ -17,7 +17,7 @@ Chưa có thứ tự được chủ dự án chốt. Việc còn mở:
 
 ## Vướng mắc, cần chủ dự án
 
-- Tài khoản hosting và database để triển khai; bucket và khóa truy cập Neon Object Storage.
+- Tài khoản hosting và database để triển khai; bucket và khóa truy cập Neon riêng cho production.
 - Tài khoản SMTP để gửi email thật.
 
 ## Lỗi và giới hạn đã biết
