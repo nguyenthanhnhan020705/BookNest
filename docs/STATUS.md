@@ -2,11 +2,11 @@
 
 > Bộ nhớ giữa các phiên làm việc. Viết lại cho đúng hiện tại, giữ dưới khoảng 60 dòng; lịch sử để ở `CHANGELOG.md`.
 
-**Cập nhật:** 25/12/2026. **Nhánh:** `feat/pdf-reader`, chưa merge vào `main`.
+**Cập nhật:** 26/12/2026. **Nhánh:** `feat/pdf-reader`, chưa merge vào `main`.
 
 ## Đang làm
 
-Giao diện mới, phần giảm thao tác và các sửa lỗi sau đợt thử từng chức năng đã xong và commit vào `feat/pdf-reader`, chưa push (xem `CHANGELOG.md`).
+Giao diện mới, phần giảm thao tác và các sửa lỗi sau đợt thử từng chức năng đã xong và đã push lên `feat/pdf-reader` (xem `CHANGELOG.md`).
 
 ## Tiếp theo
 
