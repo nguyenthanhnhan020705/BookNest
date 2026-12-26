@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import type { z } from "zod";
+import { purgeDeletedFiles } from "@/features/reader/file-deletions";
 import { runAction } from "@/lib/action";
 import { NotFoundError, UserError } from "@/lib/errors";
 import { getToday } from "@/lib/session";
@@ -51,6 +53,7 @@ export async function deleteBook(id: string) {
   return runAction(async (userId) => {
     checkId(id);
     await service.deleteBook(userId, id);
+    after(purgeDeletedFiles);
   });
 }
 

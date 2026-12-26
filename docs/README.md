@@ -9,6 +9,7 @@ Cập nhật: 25/12/2026. Đọc file này thay vì mở lần lượt cả thư
 | `BOOKNEST_PROJECT_SPEC.md` | Yêu cầu sản phẩm v1.0, tiêu chí nghiệm thu | Đã duyệt |
 | `docs/superpowers/specs/2026-12-24-booknest-design.md` | Quyết định mà spec để mở | Đã duyệt |
 | `docs/superpowers/specs/2026-12-24-pdf-reader-design.md` | Phạm vi và hành vi trình đọc PDF | Đã làm |
+| `docs/superpowers/specs/2026-12-26-pdf-object-storage-design.md` | Chuyển nội dung PDF sang Object Storage | Đã duyệt |
 | `docs/superpowers/plans/` | Kế hoạch đã thực hiện; chỉ để tra lại lịch sử | Lưu trữ |
 | `docs/architecture.md` | Luồng xử lý, phân quyền, quy tắc tính toán, giới hạn | Hiện hành |
 | `docs/database-schema.md`, `docs/erd.md` | Giải thích các bảng và quan hệ | Hiện hành |

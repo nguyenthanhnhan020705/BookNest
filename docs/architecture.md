@@ -3,6 +3,7 @@
 ```
 Trình duyệt
   ├─ Trang (server component)  ──► features/<x>/service.ts ──► Drizzle ──► PostgreSQL
+  │                                                        └─► Object Storage (nội dung PDF, nếu có cấu hình)
   ├─ Form ──► server action ──► runAction (lấy userId từ session) ──► service
   └─ /api/auth, /api/covers, /api/book-files, /api/export
 ```
@@ -27,6 +28,9 @@ Phân quyền nằm ở tầng ứng dụng, không dùng Row Level Security. N�
 ## Đọc PDF
 
 - File được cắt thành các phần 2 MB. Trình duyệt gửi từng phần, server chỉ thay file cũ khi file mới đã đủ và đúng là PDF, nên tải lên bị ngắt không làm mất file đang có.
+- Nội dung PDF nằm ở Object Storage chuẩn S3 (`src/lib/object-store.ts`) khi có các biến `S3_*`, không có thì nằm trong database. `book_files.storage` ghi nơi lưu của từng file, nên hai loại dùng song song được. Bucket riêng tư: mọi lần đọc, ghi đều qua server và được kiểm tra quyền.
+- Xóa file ở Object Storage: trigger trên `book_files` ghi vào `file_deletions`, kể cả khi xóa theo sách hoặc tài khoản; server dọn object sau khi trả lời người dùng, lỗi thì thử lại ở lần tải lên hoặc xóa sau.
+- Mỗi tài khoản có tối đa `PDF_QUOTA_MB` MB PDF (mặc định 1024), tính cả lần tải lên chưa xong. Lần tải dở quá 24 giờ được dọn khi người dùng tải file tiếp theo.
 - Khi đọc, pdf.js chỉ lấy những phần cần cho trang đang xem. Mỗi file có id riêng và không đổi nội dung, nên trình duyệt được giữ lại các phần đã tải.
 - `scripts/copy-pdf-assets.mjs` chép worker, font và bộ giải mã ảnh của pdf.js vào `public/pdfjs` trước `dev` và `build`. Dùng bản `legacy` để chạy được trên trình duyệt cũ hơn.
 - `flip-engine.ts` vẽ trang và chạy hiệu ứng lật; React chỉ quản lý thanh công cụ.
@@ -64,13 +68,13 @@ Nhật ký đọc đã bỏ; Chủ đề & Thẻ và Kết nối tri thức tạ
 | PGlite khi phát triển và test | Cùng SQL với PostgreSQL mà không phải cài đặt |
 | Better Auth | Tài khoản nằm trong database của dự án, không phụ thuộc nhà cung cấp |
 | Ảnh bìa trong database | Ảnh được nén nhỏ, dùng chung phân quyền và sao lưu; không cần thêm dịch vụ lưu trữ |
-| PDF trong database, chia phần | Chạy được ngay, mở được trên mọi máy, nằm dưới giới hạn mỗi request của Vercel; đổi lại database lớn dần |
+| PDF chia phần, ở Object Storage hoặc database | Object Storage có nhiều chỗ hơn và database không phình; chế độ database chạy được ngay khi phát triển và test; mỗi phần nằm dưới giới hạn request của Vercel |
 | Cột `search_text` + `LIKE` | Tìm tiếng Việt không dấu, không cần extension |
 
 ## Giới hạn đã biết
 
 - `LIKE '%từ%'` quét dữ liệu của một người dùng. Đủ nhanh cho kho cá nhân; nếu một tài khoản có hàng chục nghìn ghi chú thì nên thêm `pg_trgm`.
 - Tìm kiếm khớp chuỗi con, không xếp hạng theo mức độ liên quan.
-- PDF tối đa 50 MB mỗi file; chưa có giới hạn tổng cho mỗi tài khoản. Nếu dữ liệu lớn, nên chuyển sang dịch vụ lưu file.
+- PDF tối đa 50 MB mỗi file. Hạn mức tính theo tài khoản; app không theo dõi tổng dung lượng và băng thông của gói dịch vụ.
 - Không nhắc được khi đã đóng app. Trên Android chỉ có lời nhắc trong app. Đang đọc mà chưa lưu phiên thì tab khác vẫn có thể nhắc.
 - Email chưa được xác minh khi đăng ký.

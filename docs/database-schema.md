@@ -8,8 +8,9 @@ Nguồn chuẩn: `src/db/schema.ts` và `src/db/auth-schema.ts`. Sơ đồ quan 
 | `user_settings` | Múi giờ, giao diện, mục tiêu gợi ý | Một dòng mỗi người dùng |
 | `books` | Sách | Tên không trống; tổng trang > 0; `pages_read` ≤ tổng trang; đánh giá 1–5; ngày hoàn thành ≥ ngày bắt đầu |
 | `book_covers` | Ảnh bìa WebP đã nén | Một ảnh mỗi sách |
-| `book_files` | Thông tin file PDF và trang đang đọc | Mỗi sách một file hoàn tất (`completed_at` khác null); `last_page` nằm trong số trang |
-| `book_file_chunks` | Nội dung PDF, mỗi phần 2 MB | Khóa chính (`file_id`, `index`) |
+| `book_files` | Thông tin file PDF và trang đang đọc | Mỗi sách một file hoàn tất (`completed_at` khác null); `last_page` nằm trong số trang; `storage` là `database` hoặc `object` |
+| `book_file_chunks` | Nội dung PDF lưu trong database, mỗi phần 2 MB | Khóa chính (`file_id`, `index`) |
+| `file_deletions` | File đã xóa còn object cần dọn ở Object Storage | Do trigger trên `book_files` ghi; không có khóa ngoại |
 | `reading_sessions` | Phiên đọc | Trang bắt đầu ≥ 1, trang kết thúc ≥ trang bắt đầu; 1–1440 phút |
 | `reading_goals` | Mục tiêu | Giá trị > 0; ngày kết thúc ≥ ngày bắt đầu |
 | `reading_schedules` | Lịch đọc | Một dòng mỗi người dùng; giờ dạng HH:MM; 1–7 ngày, thứ Hai là 1 |

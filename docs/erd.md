@@ -50,6 +50,7 @@ erDiagram
     int size
     int page_count
     int last_page
+    text storage
     timestamp completed_at
   }
   reading_sessions {

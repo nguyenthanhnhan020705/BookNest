@@ -5,6 +5,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Thêm
+- Lưu PDF ở Object Storage chuẩn S3 (Neon, R2) qua các biến `S3_*`; không cấu hình thì vẫn lưu trong database. Lệnh `npm run files:migrate` chuyển PDF cũ (migration `0003_object_storage`).
+- Hạn mức PDF mỗi tài khoản, mặc định 1 GB, đổi bằng `PDF_QUOTA_MB`.
 - Đọc PDF ngay trong app với hiệu ứng lật trang, nhớ trang đang đọc.
 - Tải lên, thay và xóa file PDF của sách; liên kết đọc PDF ở Thư viện và Đang đọc.
 - Thêm sách nhanh bằng form ngắn kèm PDF, bìa lấy từ trang đầu.

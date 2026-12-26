@@ -104,6 +104,8 @@ export const bookFiles = pgTable(
     pageCount: integer("page_count").notNull(),
     /** Where the reader resumes; unrelated to reading progress. */
     lastPage: integer("last_page").notNull().default(1),
+    /** Where the content is: `book_file_chunks`, or the object store. */
+    storage: text("storage", { enum: ["database", "object"] }).notNull().default("database"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -111,6 +113,7 @@ export const bookFiles = pgTable(
     index("book_files_book_idx").on(t.bookId),
     uniqueIndex("book_files_book_ready_unique").on(t.bookId).where(sql`${t.completedAt} is not null`),
     check("book_files_size_check", sql`${t.size} > 0`),
+    check("book_files_storage_check", sql`${t.storage} in ('database', 'object')`),
     check("book_files_pages_check", sql`${t.pageCount} > 0 and ${t.lastPage} between 1 and ${t.pageCount}`),
   ],
 );
@@ -124,6 +127,16 @@ export const bookFileChunks = pgTable(
   },
   (t) => [primaryKey({ columns: [t.fileId, t.index] })],
 );
+
+/**
+ * Files whose objects still have to be removed from the object store. Filled by a trigger on `book_files`
+ * (see the migration), so files deleted by a cascade are not missed. No foreign key: the file is gone.
+ */
+export const fileDeletions = pgTable("file_deletions", {
+  fileId: uuid("file_id").primaryKey(),
+  size: integer("size").notNull(),
+  createdAt: createdAt(),
+});
 
 export const readingSessions = pgTable(
   "reading_sessions",

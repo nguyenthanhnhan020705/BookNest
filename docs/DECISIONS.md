@@ -68,3 +68,9 @@ Các lựa chọn công nghệ ban đầu nằm ở "Lý do chọn" trong `docs/
 - **Chọn:** commit `CHANGELOG.md`, `docs/README.md`, `docs/CODEMAP.md`, `docs/STATUS.md`, `docs/DECISIONS.md`; cấu hình AI vẫn chỉ ở trên máy. Chủ dự án đồng ý.
 - **Phương án khác:** giữ tất cả trên máy; commit cả cấu hình AI (lẫn với sản phẩm).
 - **Hệ quả:** thay một phần mục "Cách làm việc với AI để ở cấu hình chung, không đưa vào repo"; ai xem được repo cũng đọc được các file này.
+
+## 26/12/2026 — Lưu PDF ở Neon Object Storage, đi qua server
+- **Bối cảnh:** PDF làm đầy database gói miễn phí; app dùng cho một nhóm nhỏ. Thay mục "Lưu PDF trong PostgreSQL, chia phần 2 MB".
+- **Chọn:** Neon Object Storage qua chuẩn S3, giữ các phần 2 MB và phân quyền ở server; không cấu hình thì vẫn dùng database. Hạn mức 1 GB mỗi tài khoản. Chủ dự án đồng ý.
+- **Phương án khác:** Cloudflare R2 (nhiều chỗ hơn, không tính băng thông, nhưng thêm tài khoản); trình duyệt tải thẳng bằng link ký tạm (phải làm lại phần kiểm tra file).
+- **Hệ quả:** băng thông miễn phí dùng chung với database, vượt mức thì cả app ngừng; đổi sang R2 bằng cấu hình và chép object. Sao lưu database không còn gồm PDF.

@@ -61,6 +61,7 @@ $env:SEED_EMAIL="ban@example.com"; npm run db:seed
 | `npm run test:e2e` | Test trên trình duyệt; cần chạy `npm run build` trước |
 | `npm run db:generate` | Tạo migration sau khi sửa schema |
 | `npm run db:migrate` | Áp dụng migration |
+| `npm run files:migrate` | Chuyển PDF trong database sang Object Storage (cần các biến `S3_*`) |
 
 E2E dùng Microsoft Edge trên Windows. Hệ điều hành khác: chạy `npx playwright install chromium` rồi đặt `E2E_CHANNEL=chromium`.
 

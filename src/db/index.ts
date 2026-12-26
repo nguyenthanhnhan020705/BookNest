@@ -47,6 +47,8 @@ function connect(): Handle {
   const pool = new Pool({ connectionString: url, max: 5 });
   // Without a handler, an idle connection closed by the server would crash the process.
   pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
+  // The pool only listens while a connection is idle, and a transaction can wait for the object store.
+  pool.on("connect", (client) => client.on("error", (error) => console.error("Database connection failed:", error.message)));
   const db = drizzle(pool, { schema });
   return {
     db: db as unknown as Db,

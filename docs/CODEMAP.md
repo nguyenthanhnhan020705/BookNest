@@ -23,7 +23,7 @@ Thường có `service.ts` (nghiệp vụ, truy vấn), `schema.ts` (Zod), `acti
 | `auth` | Form đăng ký, đăng nhập, đặt lại mật khẩu | — | `(auth)/*` | `e2e/auth` |
 | `books` | Sách, bìa, trạng thái, chấm sao, kệ sách | `reader`, `taxonomy` | `library` | `books`, `consistency`, `e2e/add-book`, `e2e/convenience` (thao tác nhanh ở nhiều trang) |
 | `sessions` | Phiên đọc, tiến độ | `books` | `reading` | `sessions`, `e2e/reading` |
-| `reader` | Lưu PDF theo phần, đọc lật trang, đo thời gian đọc, bôi đen để trích dẫn | `books`, `sessions`, `goals`, `highlights` | `(reader)/library/[id]/read`, `api/book-files` | `book-files`, `book-file-routes`, `reader-paging`, `reader-timer`, `reader-passage`, `e2e/reader`, `e2e/reading-timer`, `e2e/quotes` |
+| `reader` | Lưu PDF theo phần, đọc lật trang, đo thời gian đọc, bôi đen để trích dẫn | `books`, `sessions`, `goals`, `highlights` | `(reader)/library/[id]/read`, `api/book-files` | `book-files`, `book-files-object`, `pdf-quota`, `move-files`, `book-file-routes`, `reader-paging`, `reader-timer`, `reader-passage`, `e2e/reader`, `e2e/reading-timer`, `e2e/quotes` |
 | `goals` | Mục tiêu đọc; lịch đọc và nhắc nhở (`schedule-*`, `reading-reminder`) | — | `goals`, thanh nhắc ở `(app)/layout` | `goals`, `reading-schedule`, `e2e/reading-schedule` |
 | `notes` | Kho ghi chú | `taxonomy` | `vault` | `notes`, `e2e/knowledge` |
 | `highlights` | Xem, sửa, xóa trích dẫn (thêm ở `reader`) | `books`, `taxonomy` | `highlights/[id]` | `highlights` |
@@ -40,9 +40,9 @@ Thường có `service.ts` (nghiệp vụ, truy vấn), `schema.ts` (Zod), `acti
 |---|---|
 | `src/components/ui` | Nút, form, hộp thoại, toast, Markdown, phân trang, bản nháp |
 | `src/components/layout` | Điều hướng, sáng/tối |
-| `src/lib` | `dates` ngày và múi giờ; `intervals` khoảng trang; `text` tìm không dấu; `owned` kiểm tra chủ sở hữu; `errors`, `result`, `validation`; `labels` nhãn tiếng Việt (test: `lib`) |
+| `src/lib` | `dates` ngày và múi giờ; `intervals` khoảng trang; `text` tìm không dấu; `owned` kiểm tra chủ sở hữu; `object-store`, `s3-store` nơi lưu PDF; `errors`, `result`, `validation`; `labels` nhãn tiếng Việt (test: `lib`) |
 | `drizzle` | Migration SQL được sinh ra |
-| `scripts` | Migration, dữ liệu mẫu, chép tài nguyên pdf.js |
+| `scripts` | Migration, chuyển PDF cũ, dữ liệu mẫu, chép tài nguyên pdf.js |
 
 ## Không cần đọc
 
